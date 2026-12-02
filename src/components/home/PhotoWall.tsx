@@ -59,7 +59,10 @@ export default function PhotoWall() {
               >
                 <img
                   src={p.src}
-                  srcSet={`${p.src} 520w, ${p.full} 1400w`}
+                  // Real widths (the small copy is 520px on its long side, so a tall photo's is
+                  // narrower): a ~360px tile on a 2× screen takes the 720px middle copy, not
+                  // the 1400px one (Dec 2 — the page went from ~9 MB of photos to ~6).
+                  srcSet={`${p.src} ${p.w}w, ${p.md} 720w, ${p.full} ${Math.round((p.w * 1400) / 520)}w`}
                   sizes="(max-width: 860px) 50vw, 360px"
                   alt=""
                   width={p.w}

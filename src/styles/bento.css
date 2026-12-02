@@ -39,11 +39,20 @@
   overflow: hidden;
   background: var(--bx-line);
 }
+/* A small disc that `Bento` moves with a transform — its own little layer, so
+   following the cursor and fading at the grid's edge never repaint the grid.
+   (It used to be grid-sized: fading it made a page-tall layer, and a scroll in
+   flight stalled the moment the pointer crossed the edge.) */
 .bx-glow {
   position: absolute;
-  inset: 0;
+  top: -260px;
+  left: -260px;
+  width: 520px;
+  height: 520px;
   opacity: 0;
-  background: radial-gradient(260px circle at var(--mx, -999px) var(--my, -999px), var(--bx-hot), transparent 70%);
+  background: radial-gradient(circle closest-side, var(--bx-hot), transparent 70%);
+  transform: translate3d(-999px, -999px, 0);
+  will-change: transform, opacity;
   transition: opacity 400ms ease;
 }
 .bx:hover .bx-glow { opacity: 1; }
@@ -214,13 +223,15 @@
 .bx-aside-link:hover { color: var(--text); }
 .bx-aside-link svg { width: 12px; height: 12px; transition: transform 200ms ease; }
 .bx-aside-link:hover svg { transform: translateX(2px); }
-.bx-sub {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0 0 10px;
-  font-size: 13.5px;
-  font-weight: 500;
+/* Touch screens: small text links keep their look but get a finger-sized hit
+   area (an invisible box around them) — step 10, Dec 2 */
+@media (pointer: coarse) {
+  .bx-aside-link, .pl-foot-link, .pl-full, .pl-source-toggle, .cr-arrow { position: relative; }
+  .bx-aside-link::after, .pl-foot-link::after, .pl-full::after, .pl-source-toggle::after, .cr-arrow::after {
+    content: '';
+    position: absolute;
+    inset: -12px -6px;
+  }
 }
 
 /* ── First screen ──────────────────────────────────────────── */
@@ -489,6 +500,9 @@ html.dark .bx-rotation .pl-stage { --pl-shadow: .45; }
 .bx-rotation .bx-label {
   position: relative;
   z-index: 2;
+  box-sizing: border-box;
+  min-height: calc(var(--bx-pad) + 24px); /* same line box as Gallery's (its arrows are 24px), so 09 and 10 line up */
+  align-items: center;
   padding-top: var(--bx-pad);
 }
 
@@ -577,19 +591,30 @@ html.dark .bx-rotation .pl-stage { --pl-shadow: .45; }
 .bx-rotation .pl-side-title { margin-top: 10px; font-size: 12px; }
 .bx-rotation .pl-side-sub { font-size: 10.5px; }
 
-/* Narrow box: deck + the two records on top, song and player underneath */
-@container (max-width: 520px) {
+/* Half-width box (Nov 24, beside Gallery): deck on the left, the other two
+   records stacked down the right, song and player underneath. The label
+   stays on the shared grid; the content gets 12px more inner padding. */
+@container (max-width: 640px) {
   .bx-rotation .pl-row {
-    --deck-w: 46cqw;
-    --side-d: 19cqw;
-    grid-template-columns: var(--deck-w) 1fr 1fr;
+    --deck-w: min(62cqw, 300px);
+    --side-d: min(24cqw, 104px);
+    grid-template-columns: var(--deck-w) minmax(0, 1fr);
     grid-template-areas:
-      "deck left right"
-      "info info info";
-    column-gap: 8px;
+      "deck left"
+      "deck right"
+      "info info";
+    column-gap: 16px;
+    row-gap: 22px;
+    margin-top: 8px;
+    padding: 0 12px 12px;
   }
-  .bx-rotation .pl-info { margin-top: 16px; }
+  .bx-rotation .pl-side--left { align-self: end; }
+  .bx-rotation .pl-side--right { align-self: start; }
+  .bx-rotation .pl-info { margin-top: 28px; }
   .bx-rotation .pl-player { width: 100%; }
+}
+@media (max-width: 720px) {
+  .bx-rotation .pl-row { padding-inline: 0; }
 }
 
 /* Row 5 — experience, stack (Oct 18). Nothing in either box opens or
@@ -678,60 +703,6 @@ button.bx-career-lane:focus-visible .bx-career-bar { background: var(--text); }
 button.bx-career-lane:focus-visible { outline: 2px solid var(--text); outline-offset: 4px; border-radius: 4px; }
 .bx-career--large .bx-career-axis { margin-top: 12px; font-size: 11.5px; }
 
-/* Roles: one line each, the whole row links to the Work page */
-.bx-roles { margin: 0; padding: 0; list-style: none; }
-.bx-roles > li { border-top: 1px solid var(--edge); }
-.bx-roles > li:first-child { margin-top: 14px; }
-.bx-role {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  padding: 14px 0;
-  color: inherit;
-  transition: opacity 200ms ease;
-}
-.bx-roles > li:last-child .bx-role { padding-bottom: 0; }
-.bx-role .gx-company-logo { margin-top: 1px; }
-.bx-role-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
-.bx-role-company {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 8px;
-  font-size: 15px;
-  font-weight: 600;
-  letter-spacing: -.02em;
-}
-.bx-role-company .gx-badge-current { margin-left: 2px; letter-spacing: 0; font-weight: 400; }
-.bx-role-meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 8px;
-  font-family: var(--font-geist-mono);
-  font-size: 12.5px;
-  color: var(--muted);
-}
-.bx-role-headline {
-  margin-top: 4px;
-  font-size: 13.5px;
-  line-height: 1.5;
-  color: color-mix(in srgb, var(--text) 78%, var(--muted));
-  text-wrap: pretty;
-}
-.bx-role-arrow {
-  flex: none;
-  width: 15px;
-  height: 15px;
-  margin-top: 3px;
-  color: var(--muted);
-  opacity: 0;
-  translate: -3px 3px;
-  transition: opacity 200ms ease, translate 200ms ease, color 200ms ease;
-}
-.bx-role:hover .bx-role-arrow,
-.bx-role:focus-visible .bx-role-arrow { opacity: 1; translate: 0 0; color: var(--text); }
-
 /* Stack: a grid of logo cells whose hairlines run into the box's own lines */
 .bx-stack:hover { background: var(--bg); } /* the cells carry the hover */
 .bx-stack .bx-label-aside .gx-count { margin: 0; }
@@ -762,6 +733,8 @@ button.bx-career-lane:focus-visible { outline: 2px solid var(--text); outline-of
 .bx-tool:nth-last-child(-n + 4):nth-child(4n + 1),
 .bx-tool:nth-last-child(-n + 4):nth-child(4n + 1) ~ .bx-tool { border-bottom: 0; }
 html.dark .bx-tool:has([src*="openai"], [src*="nextjs"], [src$="/notion"]) { --inv: invert(1); }
+/* Dark-blue and dark-green logos vanish on the dark page; lift them a little */
+html.dark .bx-tool:has([src*="mysql"], [src*="excel"]) { --inv: brightness(1.9); }
 .bx-tool-icon {
   width: 26px;
   height: 26px;
@@ -790,101 +763,12 @@ html.dark .bx-tool:has([src*="openai"], [src*="nextjs"], [src$="/notion"]) { --i
   .bx-tool-name { color: var(--text); }
 }
 
-/* Closing box (Nov 1): activity squares over the quote and signature */
-.bx-signoff--closing .act { margin-bottom: 32px; }
-.bx-signoff--closing .bx-signoff-foot { justify-content: flex-end; }
+/* Closing box (Nov 1): the quote and signature, no contact icons (Nov 24) */
 .bx-signoff--closing .bx-signed { align-items: flex-end; }
+@media (min-width: 721px) {
+  .bx-signoff--closing .bx-signoff-foot { justify-content: flex-end; }
+}
 
-/* Activity squares. Five shades mixed from the page's own text and
-   background colours, so they follow light/dark mode. Hover leaves a trail. */
-.act {
-  --act-0: color-mix(in srgb, var(--text) 5%, var(--bg));
-  --act-1: color-mix(in srgb, var(--text) 14%, var(--bg));
-  --act-2: color-mix(in srgb, var(--text) 26%, var(--bg));
-  --act-3: color-mix(in srgb, var(--text) 40%, var(--bg));
-  --act-4: color-mix(in srgb, var(--text) 58%, var(--bg));
-  position: relative;
-  margin: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-/* Hover box: day and date, above the square */
-.act-tip {
-  position: absolute;
-  z-index: 5;
-  translate: -50% calc(-100% - 8px);
-  padding: 5px 9px;
-  border-radius: 6px;
-  background: var(--text);
-  color: var(--bg);
-  font-family: var(--font-geist-mono);
-  font-size: 11.5px;
-  line-height: 1.3;
-  white-space: nowrap;
-  pointer-events: none;
-  box-shadow: 0 6px 16px -6px rgba(0, 0, 0, .35);
-}
-.act-tip::after {
-  content: '';
-  position: absolute;
-  left: 50%;
-  bottom: -4px;
-  width: 8px;
-  height: 8px;
-  translate: -50% 0;
-  rotate: 45deg;
-  background: inherit;
-}
-.act-scroll { overflow-x: auto; scrollbar-width: none; }
-.act-scroll::-webkit-scrollbar { display: none; }
-.act-inner { min-width: calc(53 * 6px + 52 * 3px); }
-.act-months,
-.act-grid {
-  display: grid;
-  grid-template-columns: repeat(53, minmax(0, 1fr));
-  column-gap: 3px;
-}
-.act-months {
-  height: 18px;
-  margin-bottom: 6px;
-  font-size: 12px;
-  color: var(--muted);
-}
-.act-months span { white-space: nowrap; }
-.act-grid {
-  grid-template-rows: repeat(7, auto);
-  grid-auto-flow: column;
-  row-gap: 3px;
-}
-.act-cell {
-  display: block;
-  aspect-ratio: 1;
-  border-radius: 1.5px;
-  background: var(--act-0);
-  /* slow fade back + instant on hover = a trail behind the cursor */
-  transition: background-color 1100ms cubic-bezier(.22, 1, .36, 1);
-}
-.act-cell[data-l="1"] { background: var(--act-1); }
-.act-cell[data-l="2"] { background: var(--act-2); }
-.act-cell[data-l="3"] { background: var(--act-3); }
-.act-cell[data-l="4"] { background: var(--act-4); }
-.act-cell--empty { background: transparent; }
-.act-grid .act-cell:not(.act-cell--empty):hover { background: var(--text); transition: none; }
-.act-legend {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 4px;
-  font-size: 12px;
-  color: var(--muted);
-}
-.act-legend .act-cell { width: 11px; }
-.act-legend span:first-child { margin-right: 4px; }
-.act-legend span:last-child { margin-left: 4px; }
-@media (max-width: 720px) {
-  .act-inner { min-width: calc(53 * 10px + 52 * 3px); }
-}
 /* Touch screens can't hover, so the ink copy never shows */
 @media (hover: none) {
   .bx-link::before, .bx-roll-quip { display: none; }
@@ -892,7 +776,6 @@ html.dark .bx-tool:has([src*="openai"], [src*="nextjs"], [src$="/notion"]) { --i
 
 @media (prefers-reduced-motion: reduce) {
   .bx-link::before, .bx-roll-line > span, .bx-link-icon, .bx-link-arrow { transition-duration: 1ms !important; transition-delay: 0s !important; }
-  .act-cell { transition: none; }
 }
 .bx-quote {
   margin: 0 0 24px;
@@ -1275,8 +1158,6 @@ html.dark .bx-story .mark-coral { --hl: color-mix(in srgb, #e93d82 24%, transpar
   .bx-link-handle,
   .bx-link-arrow { display: none; }
 
-  .bx-role-meta { font-size: 12px; }
-
   .bx-quote p { font-size: 17px; }
   .bx-label-aside { font-size: 10.5px; }
 }
@@ -1310,42 +1191,21 @@ html.dark .bx-story .mark-coral { --hl: color-mix(in srgb, #e93d82 24%, transpar
 .lw-roles > li[data-state="lit"] .lw-role-name {
   background-size: 100% 1.5px;
 }
-/* Experience (Nov 1): the current role big, earlier roles one quiet line each */
+/* Experience (Nov 15): one big number — time in the current role — with the
+   company on one line under it; earlier roles one quiet line each */
 .lw-exp .bx-box-in { display: flex; flex-direction: column; }
 .lw-roles { flex: 1; display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
 .lw-roles > li { cursor: default; }
-.lw-roles > li[data-now] { flex: 1; padding-bottom: 22px; }
+.lw-roles > li[data-now] { flex: 1; padding: 14px 0 28px; }
 .lw-roles > li:not([data-now]) { border-top: 1px solid var(--edge); }
-.lw-now { display: flex; flex-direction: column; height: 100%; }
-.lw-now-head { display: flex; align-items: center; gap: 14px; }
-.lw-now-head .gx-company-logo { width: 40px; height: 40px; border-radius: 10px; }
-.lw-now-who { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
-.lw-now-company { font-size: 24px; font-weight: 600; line-height: 1.1; letter-spacing: -.04em; }
-.lw-now-role { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-family: var(--font-geist-mono); font-size: 12.5px; color: var(--muted); }
-.lw-now-role .gx-badge-current { margin: 0; }
-.lw-now-dur { flex: none; font-size: 36px; font-weight: 600; line-height: 1; letter-spacing: -.05em; }
-/* What Jay does there now — four lines, each led by a short ink rule */
-.lw-doing { margin: 22px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 11px; }
-.lw-doing li {
-  position: relative;
-  padding-left: 22px;
-  font-size: 14px;
-  line-height: 1.45;
-  color: color-mix(in srgb, var(--text) 82%, var(--muted));
-  text-wrap: pretty;
-}
-.lw-doing li::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: .72em;
-  width: 10px;
-  height: 1.5px;
-  background: var(--ds-green-700);
-}
-.lw-expand { padding: 0; border: 0; background: none; font: inherit; cursor: pointer; }
-.lw-expand svg { width: 11px; height: 11px; }
-.lw-expand:hover svg { transform: scale(1.15); }
+.lw-now { display: flex; flex-direction: column; gap: 18px; }
+.lw-now-dur { font-size: clamp(56px, 7vw, 92px); font-weight: 600; line-height: .9; letter-spacing: -.065em; }
+.lw-now-head { display: flex; align-items: center; gap: 10px; }
+.lw-now-head .gx-company-logo { flex: none; width: 26px; height: 26px; }
+.lw-now-who { min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.lw-now-who .lw-role-name { font-size: 16px; font-weight: 600; letter-spacing: -.02em; }
+.lw-now-role { font-family: var(--font-geist-mono); font-size: 12.5px; color: var(--muted); }
+.lw-now-who .gx-badge-current { margin: 0; }
 .lw-past { display: flex; align-items: center; gap: 12px; padding: 13px 0; }
 .lw-roles > li:last-child .lw-past { padding-bottom: 0; }
 .lw-past-year { flex: none; width: 38px; font-family: var(--font-geist-mono); font-size: 12px; color: var(--muted); }
@@ -1357,13 +1217,15 @@ html.dark .bx-story .mark-coral { --hl: color-mix(in srgb, #e93d82 24%, transpar
 .lw-roles > li:hover .lw-past-dur,
 .lw-roles > li:hover .lw-past-year { color: var(--text); }
 
-/* Stack: the core eight, two rows of four */
-
-.lw-count { display: inline-block; margin: 0; font-family: var(--font-geist-mono); }
-/* Hovering a role just colours its tools — no lift, no motion */
-.lw-stack .bx-tool[data-state="lit"] .bx-tool-icon { transform: none; }
+/* Stack on the landing (Nov 24, redesign step 5): every logo in colour with
+   its name under it, so nothing waits for a hover (it used to be grey logos
+   with the name on hover). Hovering a role still lights its tools (tint and a
+   small lift); hovering a tool underlines the roles that used it. */
+.lw-stack .bx-tool-icon { width: 30px; height: 30px; filter: var(--inv); opacity: 1; }
+.lw-stack .bx-tool-name { color: var(--muted); }
 .lw-stack .bx-tool[data-state="lit"] { background: var(--bx-tint); }
 
+.lw-count { display: inline-block; margin: 0; font-family: var(--font-geist-mono); }
 /* ── Skills: the "How I work" pipeline ───────────────────────── */
 
 .hw-pipe { height: 100%; display: flex; flex-direction: column; }
@@ -1402,8 +1264,18 @@ html.dark .bx-story .mark-coral { --hl: color-mix(in srgb, #e93d82 24%, transpar
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 24px 32px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
-.hw-stage { position: relative; padding-top: 20px; }
+/* A stage: step, big word, title, then every one of its skills */
+.hw-stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 22px 0 0;
+}
 .hw-node {
   position: absolute;
   top: -4px;
@@ -1420,87 +1292,43 @@ html.dark .bx-story .mark-coral { --hl: color-mix(in srgb, #e93d82 24%, transpar
   transform: scale(1.15);
   transition-delay: var(--at);
 }
-.hw-stage-step {
-  margin: 0;
-  font-family: var(--font-geist-mono);
-  font-size: 11px;
-  letter-spacing: .12em;
-  text-transform: uppercase;
-  color: var(--muted);
+.hw-stage-step { font-family: var(--font-geist-mono); font-size: 11px; letter-spacing: .12em; color: var(--muted); }
+/* The big word */
+.hw-stage-word {
+  margin: 10px 0 12px;
+  padding-bottom: 6px;
+  font-size: clamp(34px, 4.4vw, 54px);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -.055em;
 }
-.hw-stage-step span { color: var(--text); }
 .hw-stage-title {
   display: flex;
   align-items: baseline;
   gap: 8px;
-  margin: 6px 0 12px;
-  font-size: 15px;
-  font-weight: 600;
-  letter-spacing: -.02em;
-}
-.hw-stage-title .gx-count { margin: 0; }
-
-.hw-checks { margin: 0; padding: 0; list-style: none; }
-.hw-checks li {
-  position: relative;
-  isolation: isolate;
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  padding: 5px 0;
   font-family: var(--font-geist-mono);
   font-size: 12.5px;
-  color: color-mix(in srgb, var(--text) 80%, var(--muted));
-  cursor: default;
-  transition: color 150ms ease;
+  color: var(--muted);
 }
-.hw-checks li[data-on] { color: var(--text); }
-.hw-skill-hl {
-  position: absolute;
-  inset: 0 -8px;
-  z-index: -1;
-  border-radius: 7px;
-  background: color-mix(in srgb, var(--text) 5%, transparent);
-}
-.hw-check { flex: none; width: 12px; height: 12px; }
-.hw-check path {
-  fill: none;
-  stroke: color-mix(in srgb, var(--text) 45%, var(--bg));
-  stroke-width: 1.6;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  stroke-dasharray: 1;
-  stroke-dashoffset: 1;
-  transition: stroke 150ms ease;
-}
-.hw-pipe[data-run] .hw-check path { animation: hw-tick 320ms cubic-bezier(.65, 0, .35, 1) var(--at) forwards; }
-@keyframes hw-tick { to { stroke-dashoffset: 0; } }
-.hw-checks li[data-on] .hw-check path { stroke: var(--ds-green-700); }
 .hw-scramble { white-space: nowrap; opacity: 0; }
 .hw-scramble[data-on] { opacity: 1; }
 
-.hw-proof {
+/* Every skill under its stage; each list fades up once the beam reaches it */
+.hw-skill-list {
   display: flex;
-  align-items: center;
-  height: 52px;
-  margin: auto calc(-1 * var(--bx-pad)) calc(-1 * var(--bx-pad));
-  padding: 0 var(--bx-pad);
-  border-top: 1px solid var(--edge);
-  overflow: hidden;
+  flex-direction: column;
+  gap: 9px;
+  margin: 20px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 15px;
+  line-height: 1.3;
+  letter-spacing: -.01em;
+  opacity: 0;
+  translate: 0 6px;
+  transition: opacity 500ms ease calc(var(--at) + .35s), translate 600ms cubic-bezier(.22, 1, .36, 1) calc(var(--at) + .35s);
 }
-.hw-stages { margin-bottom: 22px; }
-.hw-proof p {
-  margin: 0;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  font-size: 13.5px;
-  line-height: 1.45;
-}
-.hw-proof-skill { font-family: var(--font-geist-mono); font-size: 12px; color: var(--muted); }
-.hw-proof-arrow { margin: 0 8px; color: var(--ds-green-700); }
-.hw-proof-hint { font-family: var(--font-geist-mono); font-size: 12px; color: var(--muted); }
+.hw-pipe[data-run] .hw-skill-list { opacity: 1; translate: 0 0; }
 
 @media (max-width: 900px) {
   /* Stages stack, so the rail turns and runs down their left edge */
@@ -1517,144 +1345,81 @@ html.dark .bx-story .mark-coral { --hl: color-mix(in srgb, #e93d82 24%, transpar
   }
   .hw-stage { padding-top: 0; }
   .hw-node { top: 2px; left: -22px; }
+  .hw-stage-word { margin-top: 6px; }
 }
 @media (max-width: 720px) {
-  .lw-now-company { font-size: 20px; }
-  .lw-now-dur { font-size: 26px; }
   .lw-past-role { display: none; }
+  /* One skill per line is too tall on a phone: they run on, dot-separated */
+  .hw-skill-list { flex-flow: row wrap; gap: 6px 0; margin-top: 14px; font-size: 14px; line-height: 1.45; }
+  .hw-skill-list li:not(:last-child)::after { content: '·'; margin: 0 8px; color: var(--ds-gray-500); }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .bx-role-tools[data-done] .gx-chip-icon { animation: none; }
   .bx-career-lane[data-state="lit"] .bx-career-bar { animation: none; background: var(--text); }
   .hw-pipe[data-run] .hw-rail-beam { animation: none; transform: scaleX(1); }
-  .hw-pipe[data-run] .hw-check path { animation: none; stroke-dashoffset: 0; }
+  .hw-skill-list { transition: none; }
 }
 
 /* ═══════════════════════════════════════════════════════════════
-   Experience → Expand (Nov 1, `xp-*`): a panel that grows out of the
-   box over the page. Lives in a portal, so it only uses global tokens.
+   Doodles (Nov 12) — handwritten margin notes (`Doodle.tsx`), after
+   chanhdai.com's: small, light, two short lines and a hooked arrow, written
+   in the gutter beside the grid. Each sits in its `Row`, hung off the left or
+   right edge. It writes itself in once and stays still. Never clickable. Only shown where the
+   gutters are wide enough to write in.
    ═══════════════════════════════════════════════════════════════ */
-.xp-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 300;
-  background: color-mix(in srgb, var(--bg) 55%, transparent);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
-}
-.xp-panel {
-  position: fixed;
-  z-index: 301;
-  overflow: hidden;
-  border: 1px solid var(--edge);
-  border-radius: 14px;
-  background: var(--bg);
-  box-shadow: 0 30px 80px -20px rgb(0 0 0 / .25), 0 0 0 1px color-mix(in srgb, var(--text) 4%, transparent);
-}
-.xp-in { display: flex; flex-direction: column; height: 100%; }
-.xp-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 16px 20px;
-  border-bottom: 1px solid var(--edge);
-}
-.xp-head .bx-label { margin: 0; }
-.xp-head-actions { display: flex; align-items: center; gap: 16px; font-family: var(--font-geist-mono); font-size: 11.5px; }
-.xp-close {
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  padding: 0;
-  border: 1px solid var(--edge);
-  border-radius: 8px;
-  background: var(--bg);
-  color: var(--text);
-  cursor: pointer;
-  transition: background-color 150ms ease;
-}
-.xp-close:hover { background: var(--bx-tint, color-mix(in srgb, var(--text) 4%, var(--bg))); }
-.xp-close svg { width: 15px; height: 15px; }
-.xp-body { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 280px) minmax(0, 1fr); }
-.xp-roles { margin: 0; padding: 12px; list-style: none; border-right: 1px solid var(--edge); overflow-y: auto; }
-.xp-roles button {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  width: 100%;
-  padding: 12px;
-  border: 0;
-  border-radius: 10px;
-  background: none;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-  transition: background-color 150ms ease;
-}
-.xp-roles button:hover { background: color-mix(in srgb, var(--text) 3%, transparent); }
-.xp-roles button[data-on] { background: color-mix(in srgb, var(--text) 6%, transparent); }
-.xp-role-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.xp-role-company { font-size: 14px; font-weight: 600; letter-spacing: -.02em; }
-.xp-role-period { font-family: var(--font-geist-mono); font-size: 11.5px; color: var(--muted); }
-.xp-detail { overflow-y: auto; padding: 28px 32px 32px; }
-.xp-detail-meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 14px;
-  margin: 0;
-  font-family: var(--font-geist-mono);
-  font-size: 12px;
-  color: var(--muted);
-}
-.xp-detail-where { display: inline-flex; align-items: center; gap: 4px; }
-.xp-detail-where svg { width: 12px; height: 12px; }
-.xp-detail-company {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 12px;
-  margin: 12px 0 0;
-  font-family: inherit;
-  font-size: 30px;
-  font-weight: 600;
-  line-height: 1.1;
-  letter-spacing: -.04em;
-}
-.xp-detail-company .gx-badge-current { margin: 0; font-size: 11.5px; font-weight: 400; letter-spacing: 0; }
-.xp-detail-role { margin: 6px 0 0; font-size: 15px; color: var(--muted); }
-.xp-points { margin: 24px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 12px; }
-.xp-points li { position: relative; padding-left: 22px; font-size: 14.5px; line-height: 1.6; text-wrap: pretty; }
-.xp-points li::before {
-  content: '';
+.doodle {
   position: absolute;
-  left: 0;
-  top: .8em;
-  width: 10px;
-  height: 1.5px;
-  background: var(--ds-green-700);
+  z-index: 3;
+  display: none;
+  flex-direction: column;
+  gap: 4px;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+  white-space: nowrap;
+  font-family: "Caveat", "Bradley Hand", cursive;
+  font-size: 19px;
+  font-weight: 500;
+  line-height: 1.12;
+  color: color-mix(in srgb, var(--text) 46%, var(--bg));
+  transition: opacity 500ms ease;
 }
-.xp-tools { display: flex; flex-wrap: wrap; gap: 6px; margin: 26px 0 0; padding: 0; list-style: none; }
-.xp-tools li {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 9px;
-  border: 1px solid var(--edge);
-  border-radius: 999px;
-  font-family: var(--font-geist-mono);
-  font-size: 11.5px;
+.doodle--right { left: calc(100% + 22px); align-items: flex-start; text-align: left; }
+.doodle--left { right: calc(100% + 22px); align-items: flex-end; text-align: right; }
+.doodle--up { flex-direction: column-reverse; }
+
+.doodle-text {
+  display: flex;
+  flex-direction: column;
+  rotate: -5deg;
+  opacity: 0;
+  translate: 0 4px;
+  transition: opacity 500ms ease var(--d, 0s), translate 500ms ease var(--d, 0s);
 }
-html.dark .xp-tools img[src*="openai"], html.dark .xp-tools img[src*="nextjs"], html.dark .xp-tools img[src$="/notion"] { filter: invert(1); }
-@media (max-width: 720px) {
-  .xp-body { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
-  .xp-roles { display: flex; gap: 4px; padding: 8px; border-right: 0; border-bottom: 1px solid var(--edge); overflow-x: auto; }
-  .xp-roles button { padding: 8px 10px; white-space: nowrap; }
-  .xp-role-period { display: none; }
-  .xp-detail { padding: 20px; }
-  .xp-detail-company { font-size: 24px; }
+.doodle--left .doodle-text { rotate: 4deg; }
+.doodle.is-in .doodle-text { opacity: 1; translate: 0 0; }
+
+.doodle svg {
+  overflow: visible;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.doodle--left svg { scale: -1 1; }
+.doodle--up svg { scale: 1 -1; }
+.doodle--left.doodle--up svg { scale: -1 -1; }
+.doodle path { stroke-dasharray: 1; stroke-dashoffset: 1; }
+.doodle-line { transition: stroke-dashoffset 500ms cubic-bezier(.4, 0, .2, 1) calc(var(--d, 0s) + 300ms); }
+.doodle-head { transition: stroke-dashoffset 200ms ease calc(var(--d, 0s) + 750ms); }
+.doodle.is-in path { stroke-dashoffset: 0; }
+
+/* 1080px of grid + a 150px gutter each side. */
+@media (min-width: 1400px) {
+  .doodle { display: flex; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .doodle, .doodle-text, .doodle path { transition: none; }
 }

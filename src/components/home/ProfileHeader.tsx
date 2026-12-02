@@ -4,7 +4,8 @@ import { profile } from '../../data/portfolio';
 import AvatarPreview from '../AvatarPreview';
 import { Row } from './Bento';
 
-const AVATAR_SRC = '/assets/Jay_New.png';
+// Same photo as `Jay_New.png` (1086px, 1.9 MB) as a 900px WebP (62 KB) — Jay OK'd the swap, step 7, Nov 24.
+const AVATAR_SRC = '/assets/jay-photo.webp';
 const ease = [0.22, 1, 0.36, 1] as const;
 
 const TAGLINES = [

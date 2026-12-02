@@ -2,11 +2,13 @@ import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'rea
 import { motion } from 'motion/react';
 import AvatarPreview from '../AvatarPreview';
 import { Bento, Box, Row } from '../home/Bento';
+import { Doodle } from '../home/Doodle';
 import NextPage from '../home/NextPage';
 import { LOGOS } from '../home/roles';
 import SignOff from '../home/SignOff';
 
-const ABOUT_PHOTO = '/assets/Jay%20-%20About.jpg';
+// Same photo as `Jay - About.jpg` (3072px, 1.9 MB), as a 900px WebP (~70 KB) — step 7, Nov 24.
+const ABOUT_PHOTO = '/assets/jay-about.webp';
 
 const ease = [0.22, 1, 0.36, 1] as const;
 
@@ -199,6 +201,7 @@ export function AboutPage() {
         <Box index={n + 1} label={`Chapter ${i + 1}`} className="bx-chapter-body">
           <div className="bx-story">{ch.body}</div>
         </Box>
+        {i === 0 && <Doodle name="hinglish" />}
       </Row>,
     );
     const pull = PULL_QUOTES.find((q) => q.after === i);
@@ -209,6 +212,7 @@ export function AboutPage() {
           <Box index={q} label="In short" className="bx-pull">
             <blockquote className="bx-story bx-pull-quote">{pull.quote}</blockquote>
           </Box>
+          {pull === PULL_QUOTES[0] && <Doodle name="always" />}
         </Row>,
       );
     }
@@ -256,6 +260,7 @@ export function AboutPage() {
               <p className="bx-approach-line">{step.line}</p>
             </Box>
           ))}
+          <Doodle name="three" />
         </Row>
         <Row>
           <NextPage index={box + 1} href="#work-page" title="See the work" note="Roles, numbers and the tools behind them" />

@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useInView } from 'motion/react';
-import { Briefcase, Maximize2 } from 'lucide-react';
+import { ArrowRight, Briefcase } from 'lucide-react';
 import { experiences, stackGroups, type ExperienceItem } from '../../data/portfolio';
 import { Box, Row } from './Bento';
-import ExperiencePanel from './ExperiencePanel';
 import { LinkedHoverProvider, useLinkedHover } from './LinkedHover';
 import { LOGOS, describePeriod } from './roles';
 
@@ -15,11 +14,13 @@ const TOOLS = stackGroups.flatMap((group) => group.items.map((item) => ({ ...ite
 
 type Focus = { company: string } | { tool: string } | null;
 
-/** Row 5 — Experience ↔ Stack. Since Nov 1 Experience is the current role
- *  (what Jay does there, in four lines) over one quiet line per earlier role;
- *  "Expand" opens every role in full in a panel over the page, so the row
- *  never changes height. Hover a role and the tools used there turn to colour;
- *  hover a tool and the roles that used it underline in ink. Nothing dims. */
+/** Row 5 — Experience ↔ Stack. One glance each (Nov 15): Experience is how
+ *  long Jay has been in his current role, as one big number, over one quiet
+ *  line per earlier role; Stack is sixteen logos with no names (the name shows
+ *  on hover or tap). What he does in each role lives on the Work page, one
+ *  link away ("Work page →"; the Expand panel was removed Nov 24).
+ *  Hover a role and the tools used there turn to colour; hover a tool and the
+ *  roles that used it underline in ink. Nothing dims. */
 export default function LiveWiringRow() {
   return (
     <LinkedHoverProvider>
@@ -32,7 +33,6 @@ function WiringRow() {
   const rolesRef = useRef<HTMLOListElement>(null);
   const linked = useLinkedHover();
   const [focus, setLocal] = useState<Focus>(null);
-  const [open, setOpen] = useState(false);
 
   // The Work page's career bar reads the shared linked-hover state, so keep both in step.
   const setFocus = (next: Focus) => {
@@ -68,9 +68,9 @@ function WiringRow() {
         index={5}
         label="Experience"
         aside={
-          <button type="button" className="bx-aside-link lw-expand" onClick={() => setOpen(true)} aria-haspopup="dialog">
-            Expand <Maximize2 aria-hidden="true" />
-          </button>
+          <a href="#work-page" className="bx-aside-link">
+            Work page <ArrowRight aria-hidden="true" />
+          </a>
         }
         className="lw-exp"
       >
@@ -127,43 +127,31 @@ function WiringRow() {
         </ul>
       </Box>
 
-      <ExperiencePanel open={open} onClose={() => setOpen(false)} fromId="work" />
     </Row>
   );
 }
 
-/** The role you're in now: logo, company, role, how long, and what Jay
- *  actually does there (`doing`, four short lines). */
+/** The role you're in now: how long, as the box's one big number, then
+ *  logo, company and role on a single line under it. */
 function NowRole({ job }: { job: ExperienceItem }) {
   const { duration } = describePeriod(job.period);
   const logo = LOGOS[job.company];
   return (
     <span className="lw-now">
+      {duration && <span className="lw-now-dur gx-tabular">{duration}</span>}
       <span className="lw-now-head">
         <span className="gx-company-logo">
           {logo ? <img src={logo} alt="" /> : <Briefcase aria-hidden="true" />}
         </span>
         <span className="lw-now-who">
-          <span className="lw-now-company">
-            <span className="lw-role-name">{job.company}</span>
-          </span>
-          <span className="lw-now-role">
-            {job.role}
-            <span className="gx-badge-current">
-              <i aria-hidden="true" />
-              Now
-            </span>
+          <span className="lw-role-name">{job.company}</span>
+          <span className="lw-now-role">{job.role}</span>
+          <span className="gx-badge-current">
+            <i aria-hidden="true" />
+            Now
           </span>
         </span>
-        {duration && <span className="lw-now-dur gx-tabular">{duration}</span>}
       </span>
-      {job.doing && (
-        <ul className="lw-doing">
-          {job.doing.map((line) => (
-            <li key={line}>{line}</li>
-          ))}
-        </ul>
-      )}
     </span>
   );
 }

@@ -18,6 +18,11 @@ const SCRIPTS = [
 const TARGET = '#profile-name';
 const CENTRE_SCALE = 1.45;
 
+// Timing (Nov 24: the page shows at ~1.8s, was ~5.2s; overlay gone at ~2.5s).
+const SCRAMBLE = 0.35; // one script resolving out of the noise
+const HOLD = 0.1; // a beat to read it before the next
+const GLIDE = 0.6; // the name flying into its box
+
 /**
  * Intro, take 2 — "Three scripts" (Oct 17). Jay's name scrambles through
  * Gujarati → Hindi → English at the centre of the screen (a nod to the
@@ -73,33 +78,43 @@ export default function ScriptsIntro({ onReveal, onDone }: IntroProps) {
       gsap.set('.sc-seg-fill', { scaleX: 0 });
       gsap.set('.sc-kicker, .sc-bar', { opacity: 0 });
 
-      const tl = gsap.timeline({ delay: 0.15 });
-      tl.to('.sc-kicker, .sc-bar', { opacity: 1, duration: 0.3 });
+      // Each script resolves, holds a beat, then the next one starts; the name
+      // lands while the page comes up under it.
+      const step = SCRAMBLE + HOLD;
+      const scriptsEnd = 2 * step + SCRAMBLE;
+
+      const tl = gsap.timeline({ delay: 0.05 });
+      tl.to('.sc-kicker, .sc-bar', { opacity: 1, duration: 0.2 }, 0);
 
       SCRIPTS.forEach((script, i) => {
-        tl.call(() => {
-          text.lang = script.lang;
-          const idx = root.querySelector('.sc-idx');
-          if (idx) idx.textContent = `0${i + 1} / 03`;
-        })
-          .to('.sc-script', { duration: 0.35, scrambleText: { text: script.label, chars: script.chars } })
-          .to(text, { duration: 0.75, scrambleText: { text: script.text, chars: script.chars, speed: 0.5 } }, '<')
-          .to(name, { x: xFor(i), duration: 0.75, ease: 'power2.inOut' }, '<')
-          .to(`.sc-seg:nth-child(${i + 1}) .sc-seg-fill`, { scaleX: 1, duration: 0.75, ease: 'power2.inOut' }, '<')
-          .to({}, { duration: i < 2 ? 0.4 : 0.15 });
+        const at = i * step;
+        tl.call(
+          () => {
+            text.lang = script.lang;
+            const idx = root.querySelector('.sc-idx');
+            if (idx) idx.textContent = `0${i + 1} / 03`;
+          },
+          undefined,
+          at,
+        )
+          .to('.sc-script', { duration: 0.25, scrambleText: { text: script.label, chars: script.chars } }, at)
+          .to(text, { duration: SCRAMBLE, scrambleText: { text: script.text, chars: script.chars, speed: 0.5 } }, at)
+          .to(name, { x: xFor(i), duration: SCRAMBLE, ease: 'power2.inOut' }, at)
+          .to(`.sc-seg:nth-child(${i + 1}) .sc-seg-fill`, { scaleX: 1, duration: SCRAMBLE, ease: 'power2.inOut' }, at);
       });
 
-      tl.to('.sc-badge', { scale: 1, opacity: 1, duration: 0.45, ease: 'back.out(2.6)' })
+      tl.to('.sc-badge', { scale: 1, opacity: 1, duration: 0.3, ease: 'back.out(2.6)' }, scriptsEnd - 0.05)
         // Land: kicker and bar step aside, the name glides into its box.
-        .addLabel('land', '+=0.25')
-        .to('.sc-kicker, .sc-bar', { opacity: 0, duration: 0.25 }, 'land')
-        .to(name, { x: 0, y: 0, scale: 1, duration: 0.85, ease: 'expo.inOut' }, 'land')
-        .addLabel('reveal', 'land+=0.8')
+        .addLabel('land', scriptsEnd + 0.05)
+        .to('.sc-kicker, .sc-bar', { opacity: 0, duration: 0.2 }, 'land')
+        .to(name, { x: 0, y: 0, scale: 1, duration: GLIDE, ease: 'expo.inOut' }, 'land')
+        // expo.inOut is ~99% of the way at 80% of its time: the page can show.
+        .addLabel('reveal', `land+=${GLIDE * 0.8}`)
         .call(() => cbRef.current.onReveal(), undefined, 'reveal')
-        .to('.sc-backdrop', { opacity: 0, duration: 0.55, ease: 'power2.out' }, 'reveal')
+        .to('.sc-backdrop', { opacity: 0, duration: 0.45, ease: 'power2.out' }, 'reveal')
         // The page's own name is already sitting right underneath (it skips
         // its entrance when this intro runs), so the hand-off is invisible.
-        .to(name, { opacity: 0, duration: 0.3 }, 'reveal+=0.6')
+        .to(name, { opacity: 0, duration: 0.2 }, 'reveal+=0.45')
         .call(() => cbRef.current.onDone());
     }, root);
 

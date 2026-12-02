@@ -2,14 +2,20 @@
 // src/data/gallery.ts. Run after adding photos:  node scripts/build-gallery.mjs
 //
 // Originals live in photos-originals/ (git-ignored, never shipped); anything in
-// photos-originals/hidden/ is skipped. Each photo gets two JPEGs in
-// public/assets/gallery/, named after the original: `<name>-sm.jpg` (strips,
-// ~520px) and `<name>.jpg` (lightbox, ~1400px). Copies of photos that are gone
-// or hidden are deleted. The date comes from the filename
-// (20260115_182653.jpg, IMG20240615095028.heic, PXL_20241028_…, IMG-20250219-WA…).
-// macOS only — uses the built-in `sips`, which also reads HEIC.
+// photos-originals/hidden/ is skipped. Each photo gets three WebPs in
+// public/assets/gallery/, named after the original: `<name>-sm.webp` (strips,
+// ~520px long side), `<name>-md.webp` (720px wide — the Gallery page's tiles,
+// ~360px on screen, at 2×; Dec 2) and `<name>.webp` (lightbox and the home box,
+// ~1400px). WebP since Nov 24 (redesign step 7): about half the size of the
+// JPEGs `sips` wrote.
+// Copies of photos that are gone or hidden are deleted. The date comes from the
+// filename (20260115_182653.jpg, IMG20240615095028.heic, PXL_20241028_…,
+// IMG-20250219-WA…).
+// macOS only — the built-in `sips` reads the originals (HEIC too) and sizes
+// them, then `cwebp` encodes (brew install webp).
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { extname, join, basename } from 'node:path';
 
 const SRC = 'photos-originals';
@@ -19,6 +25,14 @@ const DATA = 'src/data/gallery.ts';
 mkdirSync(OUT, { recursive: true });
 
 const sips = (...args) => execFileSync('sips', args, { encoding: 'utf8' });
+/** Original → `max`px on its long side, or `{ width }` px wide (lossless PNG in
+ *  between) → WebP at quality `q`. */
+const TMP = join(tmpdir(), 'build-gallery.png');
+const webp = (src, out, max, q) => {
+  const fit = typeof max === 'number' ? ['-Z', String(max)] : ['--resampleWidth', String(max.width)];
+  sips('-s', 'format', 'png', ...fit, src, '--out', TMP);
+  execFileSync('cwebp', ['-quiet', '-q', String(q), '-metadata', 'none', TMP, '-o', out]);
+};
 const size = (file) => {
   const out = sips('-g', 'pixelWidth', '-g', 'pixelHeight', file);
   return { w: Number(/pixelWidth: (\d+)/.exec(out)[1]), h: Number(/pixelHeight: (\d+)/.exec(out)[1]) };
@@ -37,15 +51,17 @@ const photos = readdirSync(SRC)
 const entries = photos.map(({ file, date }) => {
   const name = basename(file, extname(file)).toLowerCase().replace(/[^a-z0-9]+/g, '-');
   const src = join(SRC, file);
-  const sm = join(OUT, `${name}-sm.jpg`);
-  const lg = join(OUT, `${name}.jpg`);
-  if (!existsSync(sm)) sips('-s', 'format', 'jpeg', '-s', 'formatOptions', '72', '-Z', '520', src, '--out', sm);
-  if (!existsSync(lg)) sips('-s', 'format', 'jpeg', '-s', 'formatOptions', '70', '-Z', '1400', src, '--out', lg);
+  const sm = join(OUT, `${name}-sm.webp`);
+  const md = join(OUT, `${name}-md.webp`);
+  const lg = join(OUT, `${name}.webp`);
+  if (!existsSync(sm)) webp(src, sm, 520, 76);
+  if (!existsSync(md)) webp(src, md, { width: 720 }, 74);
+  if (!existsSync(lg)) webp(src, lg, 1400, 76);
   const { w, h } = size(sm);
-  return { src: `/assets/gallery/${name}-sm.jpg`, full: `/assets/gallery/${name}.jpg`, date, w, h };
+  return { src: `/assets/gallery/${name}-sm.webp`, md: `/assets/gallery/${name}-md.webp`, full: `/assets/gallery/${name}.webp`, date, w, h };
 });
 
-const keep = new Set(entries.flatMap((e) => [basename(e.src), basename(e.full)]));
+const keep = new Set(entries.flatMap((e) => [basename(e.src), basename(e.md), basename(e.full)]));
 for (const f of readdirSync(OUT)) if (!keep.has(f)) rmSync(join(OUT, f));
 
 writeFileSync(
@@ -54,7 +70,7 @@ writeFileSync(
     `import type { Photo } from './life';\n\n` +
     `export const photos: Photo[] = [\n` +
     entries
-      .map((e) => `  { src: '${e.src}', full: '${e.full}', date: '${e.date}', w: ${e.w}, h: ${e.h} },`)
+      .map((e) => `  { src: '${e.src}', md: '${e.md}', full: '${e.full}', date: '${e.date}', w: ${e.w}, h: ${e.h} },`)
       .join('\n') +
     `\n];\n`,
 );
