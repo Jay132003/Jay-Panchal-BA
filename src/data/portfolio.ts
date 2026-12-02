@@ -10,13 +10,6 @@ export const profile = {
   resumePath: '/assets/jay-panchal-resume.pdf',
 } as const;
 
-export const socialLinks = [
-  { label: 'LinkedIn', href: 'https://www.linkedin.com/in/jjp01/' },
-  { label: 'Website', href: 'https://jaypanchal.vercel.app' },
-  { label: 'Email', href: 'mailto:panchalj481@gmail.com' },
-  { label: 'Phone', href: 'tel:+919624287628' },
-] as const;
-
 const DEVICON = 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons';
 
 export type ExperienceItem = {
@@ -111,19 +104,6 @@ export const experiences: ExperienceItem[] = [
   },
 ];
 
-export const techStack = [
-  { name: 'Jira',       icon: `${DEVICON}/jira/jira-original.svg` },
-  { name: 'Figma',      icon: `${DEVICON}/figma/figma-original.svg` },
-  { name: 'Git',        icon: `${DEVICON}/git/git-original.svg` },
-  { name: 'SQL',        icon: `${DEVICON}/mysql/mysql-original.svg` },
-  { name: 'Python',     icon: `${DEVICON}/python/python-original.svg` },
-  { name: 'Excel',      icon: '/assets/icons/excel.svg' },
-  { name: 'Confluence', icon: `${DEVICON}/confluence/confluence-original.svg` },
-  { name: 'Android',    icon: `${DEVICON}/android/android-original.svg` },
-  { name: 'HTML5',      icon: `${DEVICON}/html5/html5-original.svg` },
-  { name: 'Postman',    icon: `${DEVICON}/postman/postman-original.svg` },
-] as const;
-
 export type StackGroup = {
   title: string;
   items: { name: string; icon: string }[];
@@ -212,73 +192,6 @@ export const capabilities: CapabilityItem[] = [
     tags: ['Stakeholder Management', 'Client Communication', 'Problem Solving', 'Critical Thinking'],
   },
 ];
-
-/** One line of proof per skill, shown when it's hovered (drafted Oct 23 from
- *  the resume bullets — Jay to edit). */
-export const skillProof: Record<string, string> = {
-  'Requirement Gathering': 'Led discovery for 100+ automation modules at Neome.ai.',
-  'Process Mapping': 'Mapped Leads → Visits → Quotations → Approvals before a single rule was built.',
-  'BRD / FRD': 'Wrote the BRDs and FRDs that engineering and QA build from.',
-  'User Stories': 'Turned client asks into stories the dev team could pick up and ship.',
-  'Acceptance Criteria': 'Set the pass/fail lines for the UAT cycles I owned through go-live.',
-  'Root Cause Analysis': 'Traced UAT blockers back to the rule or data that caused them.',
-  'Change Management': 'Moved 100+ users across industries from manual work to automated flows.',
-  'Workflow Automation': 'Automated 70% of manual operations with validations, escalations and triggers.',
-  'Rule Engine Design': 'Designed workflow rules, reminders and event-driven triggers.',
-  'System Configuration': 'Configured enterprise modules — Leads, Visits, Quotations, Dashboards.',
-  'Logic Building': 'Built standardized logic templates reused across every module.',
-  'Optimization': 'Cut implementation time by 50% with reusable components.',
-  'Integrations': 'Connected modules and data across systems — REST APIs since Brainybeam.',
-  'Stakeholder Management': 'Kept business, engineering and QA aligned from discovery to release.',
-  'Client Communication': 'Ran requirement calls and go-lives directly with clients.',
-  'Problem Solving': 'Cleared blockers during UAT and release planning across teams.',
-  'Critical Thinking': 'Questioned the ask until the real need was clear — then wrote it down.',
-};
-
-export const education = {
-  school: 'Gujarat Technological University',
-  degree: 'Bachelor of Engineering (BE)',
-  year: '2024',
-  cgpa: '7.98',
-} as const;
-
-export const playlists = [
-  {
-    name: 'Alive',
-    url: 'https://open.spotify.com/playlist/72PKk905OzSzSog1N8OLmC',
-    id: '72PKk905OzSzSog1N8OLmC',
-    gradient: 'linear-gradient(135deg, #0f0c29, #302b63, #24243e)',
-  },
-  {
-    name: 'Mastana',
-    url: 'https://open.spotify.com/playlist/3GTTRXXSnKGdzmz6DuVlPp',
-    id: '3GTTRXXSnKGdzmz6DuVlPp',
-    gradient: 'linear-gradient(135deg, #f093fb, #f5576c)',
-  },
-  {
-    name: 'Human',
-    url: 'https://open.spotify.com/playlist/3fypkHaTRwz5lr7IMAF3q6',
-    id: '3fypkHaTRwz5lr7IMAF3q6',
-    gradient: 'linear-gradient(135deg, #200122, #6f0000)',
-  },
-  {
-    name: "The OG 90's",
-    url: 'https://open.spotify.com/playlist/10ZkQhj86xjY4RYWBodxy0',
-    id: '10ZkQhj86xjY4RYWBodxy0',
-    gradient: 'linear-gradient(135deg, #f7971e, #ffd200)',
-  },
-  {
-    name: 'Gujju Rocks',
-    url: 'https://open.spotify.com/playlist/6JmjJn7Ex6aZ3TppK4yMf2',
-    id: '6JmjJn7Ex6aZ3TppK4yMf2',
-    gradient: 'linear-gradient(135deg, #11998e, #38ef7d)',
-  },
-];
-
-export const quote = {
-  text: 'Good systems do more than automate tasks. They give people clarity, speed, and room to do better work.',
-  author: 'Jay Panchal',
-} as const;
 
 export type CommandItem = {
   label: string;

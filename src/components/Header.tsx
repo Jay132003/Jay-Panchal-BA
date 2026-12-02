@@ -9,7 +9,7 @@ type HeaderProps = {
   onToggleTheme: () => void;
   onOpenPalette: () => void;
   activeSection?: string;
-  currentPage?: 'home' | 'about' | 'work' | 'cases' | 'gallery' | 'friends';
+  currentPage?: 'home' | 'about' | 'work' | 'cases' | 'gallery' | 'inspirations';
 };
 
 // The JP monogram as a 7×5 pixel mark (same glyphs as the cover, smaller).

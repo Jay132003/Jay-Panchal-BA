@@ -1,11 +1,13 @@
-// Case studies, gallery and friends on the landing page and their own pages: case studies, Jay's
-// photos and his friends. All three say "Coming soon" (Oct 25) until Jay sends
-// the content — Gallery and Friends switch to the real thing on their own as soon
-// as the lists below have entries.
+// Gallery and Inspirations on the landing page and their own pages: Jay's photos
+// and the people he learns from (Inspirations replaced Friends on Nov 15). A box
+// says "Coming soon" until its list below has entries, then switches to the real
+// thing on its own.
 
 export type Photo = {
-  /** Small copy for strips and grids, e.g. '/assets/gallery/001-sm.jpg'. */
+  /** Small copy for strips and grids, e.g. '/assets/gallery/001-sm.webp'. */
   src: string;
+  /** 720px-wide copy for the Gallery page's tiles (~360px on screen at 2×). */
+  md: string;
   /** Large copy for the lightbox. */
   full: string;
   /** "2026-01-15", from the original filename ('' if it had none). */
@@ -19,69 +21,93 @@ export type Photo = {
  *  scripts/build-gallery.mjs from photos-originals/ — re-run it to add more. */
 export { photos as gallery } from './gallery';
 
-export type Friend = {
-  /** e.g. '/assets/friends/aarav.jpg' (put the files in public/assets/friends). */
-  photo: string;
+export type Inspiration = {
   name: string;
-  /** One little story about them. */
-  story: string;
-  /** Instagram handle, without the @. */
-  instagram: string;
+  /** The small tag on the card. */
+  kind: 'God' | 'Monk' | 'Freedom fighter' | 'Actor' | 'Cricketer' | 'Anime' | 'Founder';
+  /** The one thing Jay takes from them — his own words, never made up. Left
+   *  out until he sends it; the card then shows the name and tag only. */
+  line?: string;
+  /** e.g. '/assets/inspirations/bhagat-singh.jpg' (files go in
+   *  public/assets/inspirations). Only pictures that are free to use, or
+   *  Jay's own. Leave it out for a type-only card — anime characters, whose
+   *  official art is copyrighted. */
+  photo?: string;
+  /** Where the face sits, as CSS `object-position` (default '50% 22%'), so a
+   *  tall picture isn't cut at the head in the landing deck's wide card. */
+  focus?: string;
+  /** Type-only cards: the name in its own script, set large on the card. */
+  native?: string;
+  /** Who made the picture and its licence; listed on the Inspirations page. */
+  credit?: string;
+  /** Where the picture came from (its Wikimedia Commons page, say). */
+  creditUrl?: string;
+  /** In the landing box's deck (aim for 6–8, mixed kinds). The page shows everyone. */
+  featured?: boolean;
 };
 
-/** Jay's friends. Empty until he sends their photos, names and stories. */
-export const friends: Friend[] = [];
-
-export type CaseStudy = {
-  id: string;
-  title: string;
-  /** Short context line, e.g. "Sales workflow · Neome.ai". */
-  area: string;
-  /** One number that says what changed. */
-  result: { value: string; label: string };
-  /** The messy "before": a few scraps of how the work was really done. */
-  before: string[];
-  /** The calm "after": the flow it became, in order (4–5 steps reads best). */
-  after: string[];
-  /** 'soon' until the write-up exists; 'live' links to its page. */
-  status: 'soon' | 'live';
-};
-
-/** Case studies (Nov 1). DRAFTS written from Jay's resume so the box has
- *  something real-shaped to show — Jay to rewrite titles, scraps, steps and
- *  numbers, and flip `status` to 'live' as each write-up lands. */
-export const caseStudies: CaseStudy[] = [
+/** The people Jay learns from, in his order (Nov 15). The first eight are the
+ *  landing deck. Names are spelled as he wrote them. No `line` yet — those are
+ *  his to write. Pictures are from Wikimedia Commons (licence in `credit`);
+ *  the anime characters are type-only. */
+export const inspirations: Inspiration[] = [
   {
-    id: 'lead-to-quotation',
-    title: 'From lead to quotation, without the chase',
-    area: 'Sales workflow · Neome.ai',
-    result: { value: '70%', label: 'of manual follow-ups automated' },
-    before: ['Leads in five Excel sheets', 'WhatsApp follow-ups', 'Visit notes on paper', 'Quotes sent by email', '“Who approved this?”'],
-    after: ['Lead', 'Visit', 'Quotation', 'Approval', 'Order'],
-    status: 'soon',
+    name: 'Lord Hanuman',
+    kind: 'God',
+    photo: '/assets/inspirations/hanuman.jpg',
+    focus: '50% 3%',
+    credit: 'Kaushlendrapathe, CC0',
+    creditUrl: 'https://commons.wikimedia.org/wiki/File:Hanuman_Statue_at_Sidhheshwar_Temple,_Chhindwara,_MP.jpg',
   },
   {
-    id: 'approvals',
-    title: 'Approvals that chase themselves',
-    area: 'Approval rules · Neome.ai',
-    result: { value: '50%', label: 'faster rollout with reusable rules' },
-    before: ['Approval by phone call', 'Lost email threads', 'Reminders on sticky notes', 'No audit trail', 'Weekend escalations'],
-    after: ['Request', 'Rule check', 'Auto-route', 'Reminder', 'Approved'],
-    status: 'soon',
+    name: 'Shree Krishna',
+    kind: 'God',
+    photo: '/assets/inspirations/krishna.jpg',
+    focus: '50% 16%',
+    credit: 'Miskin, c. 1590–95, The Met, CC0',
+    creditUrl: 'https://commons.wikimedia.org/wiki/File:Krishna_Holds_Up_Mount_Govardhan_(MET_70694)_cropped.png',
   },
   {
-    id: 'dashboards',
-    title: 'The Monday report nobody builds any more',
-    area: 'Dashboards · Neome.ai',
-    result: { value: '100+', label: 'users on live dashboards' },
-    before: ['Copy-paste reports', 'Five versions of one sheet', 'Numbers a week late', 'Manual pivots', 'Screenshots in chat'],
-    after: ['Data in', 'Validate', 'Aggregate', 'Dashboard', 'Alert'],
-    status: 'soon',
+    name: 'Swami Vivekanand',
+    kind: 'Monk',
+    photo: '/assets/inspirations/swami-vivekanand.jpg',
+    focus: '50% 8%',
+    credit: 'Chicago, 1893, public domain',
+    creditUrl: 'https://commons.wikimedia.org/wiki/File:Swami_Vivekananda-1893-09-signed.jpg',
   },
+  {
+    name: 'Subhas Chandra Bose',
+    kind: 'Freedom fighter',
+    photo: '/assets/inspirations/subhas-chandra-bose.jpg',
+    focus: '50% 18%',
+    credit: 'Netaji Research Bureau, 1930s, public domain',
+    creditUrl: 'https://commons.wikimedia.org/wiki/File:Subhas_Chandra_Bose_NRB.jpg',
+  },
+  {
+    name: 'Shah Rukh Khan',
+    kind: 'Actor',
+    photo: '/assets/inspirations/shah-rukh-khan.jpg',
+    focus: '50% 10%',
+    credit: 'Steve Jurvetson, CC BY 2.0',
+    creditUrl: 'https://commons.wikimedia.org/wiki/File:Bollywood_star_Shah_Rukh_Khan_at_TED2017.jpg',
+  },
+  {
+    name: 'Virat Kohli',
+    kind: 'Cricketer',
+    photo: '/assets/inspirations/virat-kohli.jpg',
+    focus: '50% 15%',
+    credit: 'Prime Minister’s Office, GODL-India',
+    creditUrl: 'https://commons.wikimedia.org/wiki/File:Virat_Kohli_in_PMO_New_Delhi.jpg',
+  },
+  { name: 'Itachi Uchiha', kind: 'Anime', native: 'うちはイタチ' },
+  { name: 'Monkey D. Luffy', kind: 'Anime', native: 'モンキー・D・ルフィ' },
+  { name: 'Zoro', kind: 'Anime', native: 'ロロノア・ゾロ' },
+  { name: 'Naruto', kind: 'Anime', native: 'うずまきナルト' },
+  { name: 'Madara Uchiha', kind: 'Anime', native: 'うちはマダラ' },
 ];
 
 /** The 12 photos the landing's Gallery box rolls through (Nov 1), by file name
- *  in public/assets/gallery (without "-sm.jpg"). Swap any for your favourites;
+ *  in public/assets/gallery (without "-sm.webp"). Swap any for your favourites;
  *  "View all" shows every photo. */
 export const featuredPhotos = [
   'img20241027055312',

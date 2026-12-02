@@ -9,10 +9,10 @@ import {
   type MotionValue,
 } from 'motion/react';
 
-// "Coming soon" stand-ins for the case study, gallery and friends boxes and
+// "Coming soon" stand-ins for the case study, gallery and inspirations boxes and
 // their pages (Oct 25). Each one hints at what's coming instead of sitting
 // empty: the case study keeps rearranging its research, the gallery's frames are
-// still developing, and the friends' cards keep shuffling with blanks where the
+// still developing, and the inspirations' cards keep shuffling with blanks where the
 // faces, names and stories will go.
 
 const ease = [0.22, 1, 0.36, 1] as const;
@@ -38,90 +38,6 @@ function useTicker(ref: RefObject<Element | null>, ms: number) {
     return () => window.clearInterval(id);
   }, [reduce, inView, ms]);
   return tick;
-}
-
-/* ── Case study: the research, still being sorted out ─────────── */
-
-const PIECES = ['Notes', 'Interviews', 'Sketches', 'Data', 'First draft'];
-/** Three arrangements the pieces drift between (fractions of the board). */
-const LAYOUTS = [
-  [{ x: 0.22, y: 0.3, r: -6 }, { x: 0.58, y: 0.24, r: 5 }, { x: 0.82, y: 0.62, r: -4 }, { x: 0.36, y: 0.72, r: 7 }, { x: 0.64, y: 0.78, r: -3 }],
-  [{ x: 0.7, y: 0.32, r: 4 }, { x: 0.3, y: 0.66, r: -7 }, { x: 0.18, y: 0.26, r: 6 }, { x: 0.84, y: 0.72, r: -5 }, { x: 0.5, y: 0.5, r: 3 }],
-  [{ x: 0.46, y: 0.26, r: -3 }, { x: 0.8, y: 0.4, r: 6 }, { x: 0.26, y: 0.52, r: -5 }, { x: 0.6, y: 0.74, r: 4 }, { x: 0.2, y: 0.78, r: -6 }],
-];
-const WIGGLE = [
-  [120, -80, -110, 90],
-  [-140, 100, 80, -120],
-  [100, 110, -130, -50],
-  [-80, -100, 150, 80],
-];
-
-type Pt = { x: number; y: number };
-
-function wire(points: Pt[]) {
-  let d = `M${points[0].x},${points[0].y}`;
-  for (let i = 1; i < points.length; i++) {
-    const a = points[i - 1];
-    const b = points[i];
-    const [w1, w2, w3, w4] = WIGGLE[i - 1];
-    d += ` C${a.x + (b.x - a.x) / 3 + w1},${a.y + (b.y - a.y) / 3 + w2} ${a.x + ((b.x - a.x) * 2) / 3 + w3},${a.y + ((b.y - a.y) * 2) / 3 + w4} ${b.x},${b.y}`;
-  }
-  return d;
-}
-
-export function UntanglingBoard({ height = 250 }: { height?: number }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const reduce = useReducedMotion();
-  const [w, setW] = useState(0);
-  const tick = useTicker(ref, 3400);
-
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const ro = new ResizeObserver(([e]) => setW(e.contentRect.width));
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
-
-  const layout = LAYOUTS[tick % LAYOUTS.length];
-  // Kept clear of the edges so no piece hangs off a narrow board.
-  const at = layout.map((p) => ({ x: Math.min(Math.max(p.x * w, 64), w - 64), y: p.y * height }));
-  const move = reduce ? { duration: 0 } : { type: 'spring' as const, stiffness: 40, damping: 14, mass: 1.1 };
-
-  return (
-    <div ref={ref} className="cs-stage soon-board" style={{ height }}>
-      <span className="cs-state">
-        <SoonBadge>In the works · coming soon</SoonBadge>
-      </span>
-      {w > 0 && (
-        <>
-          <svg className="cs-wires" width={w} height={height} aria-hidden="true">
-            <motion.path
-              className="cs-wire"
-              initial={false}
-              animate={{ d: wire(at) }}
-              transition={reduce ? { duration: 0 } : { duration: 1.6, ease }}
-            />
-          </svg>
-          {PIECES.map((label, i) => (
-            <motion.div
-              key={label}
-              className="cs-chip"
-              initial={false}
-              animate={{ x: at[i].x, y: at[i].y, rotate: layout[i].r }}
-              transition={{ ...move, delay: reduce ? 0 : i * 0.06 }}
-              style={{ '--i': i } as CSSProperties}
-              aria-hidden="true"
-            >
-              <span className="cs-chip-in">
-                <span className="cs-chip-before">{label}</span>
-              </span>
-            </motion.div>
-          ))}
-        </>
-      )}
-    </div>
-  );
 }
 
 /* ── Gallery: frames still developing ─────────────────────────── */
@@ -182,7 +98,7 @@ function FrameColumn({
   );
 }
 
-/* ── Friends: a deck of cards still waiting for faces ──────────── */
+/* ── Inspirations: a deck of cards still waiting for faces ─────── */
 
 const DECK = 4;
 const TILTS = [0, -6, 5, -3];

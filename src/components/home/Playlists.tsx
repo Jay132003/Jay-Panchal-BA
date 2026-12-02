@@ -732,15 +732,18 @@ export default function Playlists() {
         className={cn('pl-stage', wantsPlay && 'is-playing')}
         onKeyDown={onKeyDown}
       >
-        <BoxLabel
-          index={11}
-          label="On rotation"
-          aside={
-            <a className="pl-foot-link" href={playlistUrl(current.id)} target="_blank" rel="noreferrer">
-              Open in Spotify <ArrowUpRight aria-hidden="true" />
-            </a>
-          }
-        />
+        {/* Fades in with the label next door (Gallery), like every box's label */}
+        <Reveal>
+          <BoxLabel
+            index={10}
+            label="On rotation"
+            aside={
+              <a className="pl-foot-link" href={playlistUrl(current.id)} target="_blank" rel="noreferrer">
+                Open in Spotify <ArrowUpRight aria-hidden="true" />
+              </a>
+            }
+          />
+        </Reveal>
         <Reveal>
           <LayoutGroup id="pl-records">
             <div className="pl-row">

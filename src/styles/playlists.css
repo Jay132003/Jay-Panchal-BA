@@ -3,8 +3,6 @@
    Soft, matte, light-grey hardware; the records carry the colour.
    ═══════════════════════════════════════════════════════════════ */
 
-.pl-wrap { padding: 16px; }
-
 .pl-stage {
   --pl-bg-hi: #ededed;
   --pl-bg-lo: #e1e1e1;

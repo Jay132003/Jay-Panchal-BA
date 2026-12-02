@@ -70,7 +70,10 @@ export default function SignedOff({ name }: { name: string }) {
         ref={ref}
         type="button"
         className="bx-signed-pen"
-        onClick={() => signed && setTake((n) => n + 1)}
+        onClick={() => {
+          if (!signed) return;
+          setTake((n) => n + 1);
+        }}
         aria-label={`${name}'s signature — click to sign again`}
         title="Sign again"
       >

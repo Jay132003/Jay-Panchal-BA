@@ -8,14 +8,22 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 // - each card keeps a fixed tilt (the original re-rolled random tilts on every
 //   render, which made the stack twitch);
 // - autoplay pauses while hovered, and a hairline shows the time to the next card;
-// - an optional link on the designation (used for friends' Instagram);
+// - an optional link on the designation;
+// - a card without a picture shows the name in big type instead (Nov 15, for
+//   anime characters on the Inspirations deck, whose art can't be used);
 // - a counter, and the site's tokens (styles in life.css) instead of Tailwind greys.
 
 export type Testimonial = {
-  quote: string;
+  /** Left out, the card shows the name and designation only. */
+  quote?: string;
   name: string;
   designation: string;
-  src: string;
+  /** The picture. Leave out for a type-only card. */
+  src?: string;
+  /** CSS `object-position` for the picture (where the face is). */
+  focus?: string;
+  /** Type-only cards: the name in its own script, set large. */
+  native?: string;
   /** Makes the designation a link (e.g. an Instagram profile). */
   link?: string;
 };
@@ -64,7 +72,7 @@ export const AnimatedTestimonials = ({
             const tilt = TILTS[i % TILTS.length];
             return (
               <motion.div
-                key={t.src}
+                key={t.src ?? t.name}
                 initial={{ opacity: 0, scale: 0.9, z: -100, rotate: tilt }}
                 animate={{
                   opacity: on ? 1 : 0.7,
@@ -78,7 +86,23 @@ export const AnimatedTestimonials = ({
                 transition={{ duration: reduce ? 0 : 0.55, ease }}
                 className="at-card"
               >
-                <img src={t.src} alt={on ? t.name : ''} width={500} height={500} draggable={false} />
+                {t.src ? (
+                  <img
+                    src={t.src}
+                    alt={on ? t.name : ''}
+                    width={500}
+                    height={500}
+                    draggable={false}
+                    style={t.focus ? { objectPosition: t.focus } : undefined}
+                  />
+                ) : (
+                  <div className="at-type" aria-hidden="true">
+                    <span className="at-type-big" lang={t.native ? 'ja' : undefined}>
+                      {t.native ?? t.name}
+                    </span>
+                    {t.native && <span className="at-type-small">{t.name}</span>}
+                  </div>
+                )}
               </motion.div>
             );
           })}
@@ -103,7 +127,7 @@ export const AnimatedTestimonials = ({
             )}
           </p>
           <p className="at-quote">
-            {current.quote.split(' ').map((word, i) => (
+            {(current.quote ?? '').split(' ').filter(Boolean).map((word, i) => (
               <motion.span
                 key={i}
                 initial={{ filter: 'blur(10px)', opacity: 0, y: 5 }}

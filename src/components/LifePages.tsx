@@ -1,15 +1,14 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { gallery } from '../data/life';
-import { AnimatedTestimonials } from './ui/animated-testimonials';
+import { gallery, inspirations } from '../data/life';
 import { Bento, Box, Row } from './home/Bento';
-import { FRIEND_CARDS } from './home/Friends';
+import { INSPIRATION_CARDS } from './home/Inspirations';
 import PhotoWall from './home/PhotoWall';
 import NextPage from './home/NextPage';
 import SignOff from './home/SignOff';
-import { CardDeck, DevelopingReel, SoonBadge, UntanglingBoard } from './home/Soon';
+import { CardDeck, DevelopingReel, SoonBadge } from './home/Soon';
 
-// The pages behind "View all" on boxes 10–12 (Oct 25): case studies, gallery and
-// friends. Jay has much more to show than a box holds; until it's ready each page
+// The pages behind "View all" on boxes 9–10: gallery and inspirations (case
+// studies moved to src/components/cases on Nov 12). Jay has much more to show than a box holds; until it's ready each page
 // says what's coming, over a large version of its box's stand-in.
 
 type LifePageProps = {
@@ -58,31 +57,6 @@ function LifePage({ label, title, intro, stageLabel, stage, next, soon = true, s
   );
 }
 
-export function CaseStudiesPage() {
-  return (
-    <LifePage
-      label="Case studies"
-      title="Case studies, in the works."
-      intro="The projects I'd rather walk you through than list: the problem, the messy middle, the calls I made and what changed. The first one is being written now."
-      stageLabel="In the works"
-      stage={
-        <>
-          <UntanglingBoard height={380} />
-          <Plan
-            items={[
-              'The problem, and who it was costing',
-              'What I found once I dug in',
-              'What I built, and the trade-offs',
-              'What changed, in numbers',
-            ]}
-          />
-        </>
-      }
-      next={{ href: '#gallery-page', title: 'Gallery', note: "Photos I've taken" }}
-    />
-  );
-}
-
 export function GalleryPage() {
   const years = gallery.map((p) => p.date.slice(0, 4)).filter(Boolean).sort();
   return (
@@ -100,34 +74,83 @@ export function GalleryPage() {
         ) : undefined
       }
       stage={gallery.length ? <PhotoWall /> : <DevelopingReel height={760} />}
-      next={{ href: '#friends-page', title: 'Friends', note: 'The people behind the weekends' }}
+      next={{ href: '#home', title: 'Home', note: 'Back to the start' }}
     />
   );
 }
 
-export function FriendsPage() {
+export function InspirationsPage() {
+  const credits = inspirations.filter((p) => p.photo && p.credit);
   return (
     <LifePage
-      label="Friends"
-      title="The people behind the weekends."
-      intro="The friends I spend my time outside work with. Each one gets a photo, their name, their Instagram and one little story."
-      stageLabel="The crew"
+      label="Inspirations"
+      title="The people I learn from."
+      intro="Gods, actors, anime characters, freedom fighters and builders. Each one with the one thing I take from them."
+      stageLabel="All of them"
+      soon={!INSPIRATION_CARDS.length}
+      stageAside={INSPIRATION_CARDS.length ? <span>{INSPIRATION_CARDS.length} people</span> : undefined}
       stage={
-        FRIEND_CARDS.length ? (
-          <AnimatedTestimonials testimonials={FRIEND_CARDS} autoplay />
+        INSPIRATION_CARDS.length ? (
+          <>
+            <PeopleGrid />
+            {credits.length > 0 && (
+              <p className="at-credits">
+                Pictures:{' '}
+                {credits.map((p, i) => (
+                  <span key={p.name}>
+                    {i > 0 && ' · '}
+                    {p.name} —{' '}
+                    {p.creditUrl ? (
+                      <a href={p.creditUrl} target="_blank" rel="noreferrer" className="gx-link">
+                        {p.credit}
+                      </a>
+                    ) : (
+                      p.credit
+                    )}
+                  </span>
+                ))}
+              </p>
+            )}
+          </>
         ) : (
-          <div className="soon-page-friends">
+          <div className="soon-page-people">
             <CardDeck height={380} />
             <div>
               <SoonBadge />
               <p className="soon-title">Every card will have</p>
-              <Plan items={['A photo', 'Their name', 'Their Instagram', 'One little story']} />
+              <Plan items={['A picture', 'Their name', 'Who they are', 'The one thing I take from them']} />
             </div>
           </div>
         )
       }
       next={{ href: '#home', title: 'Home', note: 'Back to the start' }}
     />
+  );
+}
+
+/** Everyone on the Inspirations page, three to a row: picture (or the name
+ *  in big type), name, what they are, and Jay's one line. Straight on the
+ *  box — no cards. */
+function PeopleGrid() {
+  return (
+    <ul className="ip-grid">
+      {inspirations.map((p) => (
+        <li key={p.name}>
+          {p.photo ? (
+            <img className="ip-pic" src={p.photo} alt={p.name} loading="lazy" style={p.focus ? { objectPosition: p.focus } : undefined} />
+          ) : (
+            <div className="ip-pic at-type" aria-hidden="true">
+              <span className="at-type-big" lang={p.native ? 'ja' : undefined}>
+                {p.native ?? p.name}
+              </span>
+            </div>
+          )}
+          <h3 className="ip-name">{p.name}</h3>
+          <p className="ip-kind">{p.kind}</p>
+          {p.line && <p className="ip-line">{p.line}</p>}
+        </li>
+      ))}
+    </ul>
   );
 }
 

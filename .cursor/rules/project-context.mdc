@@ -14,6 +14,16 @@ new conventions, new gotchas) so every future chat starts with the right context
 
 > `README.md` is outdated (old component list, wrong port/path). Trust this file over it.
 
+## Redesign in progress (Nov 24)
+
+Jay's "minimal content, big impact" redesign runs step by step from `REDESIGN-PLAN.md` (vision, rules,
+to-do list, status). Before each step save a snapshot with `scripts/checkpoint.sh save <NN-name>`; if Jay
+says "revert that", run `scripts/checkpoint.sh revert <NN-name>` (restores only that step's files).
+
+**The home first screen is frozen** (Jay, Nov 24, after comparing three alternatives): ProfileHeader,
+Quick facts + About (+ the "me" doodle), Impact + Connect stay exactly as they are. Don't redesign,
+re-word or re-lay them out; invisible speed work (same photo, smaller file) only, and say so first.
+
 ## Run it
 
 - `npm install` (Node 18+)
@@ -26,16 +36,30 @@ new conventions, new gotchas) so every future chat starts with the right context
 
 React 19 + TypeScript (strict, `verbatimModuleSyntax`, no `resolveJsonModule` → use `.ts` data files,
 not `.json` imports) · Vite 8 in the Cursor copy (the other clone is still on Vite 5) · Tailwind v4 (`@tailwindcss/vite`) but the landing page is mostly plain
-CSS · `motion` (`motion/react`) for animation · `lucide-react` + `@tabler/icons-react` icons · `cobe` globe.
+CSS · `motion` (`motion/react`) for animation · `lucide-react` + `@tabler/icons-react` icons (Tabler
+only draws the first screen's and Sign-off's icons, ~2 KB; left alone because the first screen is
+frozen) · `gsap` + ScrambleText for the intro only · `clsx` behind `cn()` (`tailwind-merge` and the
+unused `cobe` globe were removed Nov 24).
+
+**Code splitting (Nov 24, redesign step 8).** The landing loads ~434 KB of JS up front (141 KB gzip;
+it was one 719 KB file). Split off with `lazy()`: every page other than home (`App.tsx` `load*`
+helpers; fetched anyway ~4s after load so clicking through stays instant, and each page sits in
+a 100vh `Suspense` placeholder meanwhile), the intro (`ScriptsIntro` + gsap, ~84 KB — only visits
+that play it fetch it; until it arrives an `.sc` backdrop keeps the screen covered), the On rotation
+box (`Playlists` + song lists + audio, ~80 KB, empty `bx-rotation` cell as placeholder) and the
+quote list (`SignOff` imports `data/quotes` on mount, ~36 KB). When adding a page, add it the same
+way. All CSS is still one global file imported in `main.tsx`, so lazy chunks never arrive unstyled.
 
 ## Structure
 
 - `src/App.tsx` — hash "router": `#about` → AboutPage, `#work-page` → WorkPage, else HomePage.
-  Shows `Preloader` first; sections mount after it lifts.
+  The intro plays first on a tab's first visit; sections mount once it hands over (`sectionsReady`).
 - **Intro (Oct 17, final pick): "Three scripts"** — `src/components/intro/ScriptsIntro.tsx`, styles in
-  `src/styles/intro.css` (`sc-*`), GSAP + ScrambleText. Plays on **every load of the landing page**
-  (first visit and every refresh — Jay's call; not when a link opens #about/#work-page/a section; no
-  click/scroll skip; skipped under reduced motion). The name scrambles ગુજરાતી → हिन्दी → English at the
+  `src/styles/intro.css` (`sc-*`), GSAP + ScrambleText. Plays **once per visit** (Nov 24; it used to play on
+  every refresh): the first time the landing page opens in a tab, then `sessionStorage['jay-intro-seen']`
+  sends refreshes straight in; a new tab plays it again. Not when a link opens #about/#work-page/a
+  section; no click/scroll skip; skipped under reduced motion. Short since Nov 24: the page shows at
+  ~1.9s (was ~5.2s), overlay gone ~2.5s; tune with `SCRAMBLE` / `HOLD` / `GLIDE` at the top of the file. The name scrambles ગુજરાતી → हिन्दी → English at the
   centre (each script re-centred), the verified tick pops, then it glides onto `#profile-name` and
   the page appears (`onReveal` → `sectionsReady`). The page's h1 skips its own entrance
   (`nameFromIntro`) so the hand-off is seamless. Two other intros ("Workflow run", "Needle drop")
@@ -44,15 +68,11 @@ CSS · `motion` (`motion/react`) for animation · `lucide-react` + `@tabler/icon
   @vitejs/plugin-react 4.7 peer conflict (nothing else changed).
 - Jay's name in Hindi is **जय पंचाल** (not पांचाल) — Gujarati જય પંચાલ. Used in `ProfileHeader` and
   `ScriptsIntro`.
-- `src/components/Preloader.tsx` (unused now, kept) — Apple-"hello"-style welcome: Jay's real signature ("Jay J. Panchal…")
-  writes itself on in **one unbroken write** (no pauses, no blinking), bold black (near-white in dark mode),
-  perfectly level and centred, holds, then blur-dissolves into the page. Jay asked for exactly this —
-  don't reintroduce colour gradients, pen-lift pauses or SVG masks (the mask version flickered).
-  `src/data/signature.ts` = centre-lines traced from a photo of Jay's signature (levelled by 4.5°), in his
-  real stroke order (from a video of Jay signing), + `keys` (pathLength keyframes: slower on curves).
-  A single requestAnimationFrame clock writes every stroke's dash offset straight to the DOM.
-  `PRELOADER_CYCLE_MS` is derived from the strokes — App uses it for the hand-off. Replaced the
-  multilingual greetings + curtain on Oct 16, 2026. `#splash` in `index.html` is a blank bg.
+- `src/data/signature.ts` = centre-lines traced from a photo of Jay's signature (levelled by 4.5°), in his
+  real stroke order (from a video of Jay signing), + `keys` (pathLength keyframes: slower on curves);
+  `SignedOff.tsx` writes it on in the Sign-off box. (It started as the Oct 16 "hello" preloader;
+  `Preloader.tsx` was deleted Nov 24 as dead code — it's in checkpoint `09-dead-before` and git history.)
+  `#splash` in `index.html` is a blank bg painted before React mounts.
 - `src/components/home/HomePage.tsx` — landing page = one **bento grid** (Oct 16, 2026, from Jay's notebook
   sketch). `Bento` / `Row` / `Box` / `BoxLabel` live in `src/components/home/Bento.tsx`; styles in
   `src/styles/bento.css` (`bx-*` classes). Rows (column ratios in `HomePage`):
@@ -65,39 +85,97 @@ CSS · `motion` (`motion/react`) for animation · `lucide-react` + `@tabler/icon
      punchline (`LINKS[].quip` in Overview.tsx) rolls in beneath; the arrow swings to → in the tint. Jay
      rejected a solid black block (too harsh) — keep it soft. Quips ≤ ~35 chars. Off on touch.
   **Below the fold, rebuilt Nov 1 (two rounds).** Order: 05 Experience | 06 Stack · 07 Skills ·
-  08 Case studies · 09 Gallery · 10 Friends · 11 On rotation · 12 Sign-off (with Activity), all
+  08 Case studies · 09 Gallery · 10 Friends · 11 On rotation · 12 Sign-off, all
   full width after row 5. Education was removed from the landing (Jay's call).
+  **Nov 15 — "one glance" pass (overrides the box descriptions below where they differ).** Jay said
+  the landing below the first screen was "khichadi" again: too much to read. Agreed rule: **every
+  landing box = one big thing + at most one short line + a door to its page**; sentences live on the
+  Work / About / case-study pages. Breadth stays, but as shape (logos, counts, one line at a time),
+  not as lists. Order: 05 Experience | 06 Stack · 07 Skills · 08 Case studies · 09 Gallery |
+  10 Inspirations · 11 On rotation · 12 Sign-off.
+  **Nov 24: Inspirations is hidden for now** (Jay's ask): removed from `HomePage.tsx` (import commented),
+  09 Gallery and 10 On rotation share one row (`1fr 1fr`, Jay, Nov 24); 11 Sign-off.
+  In that half-width box the turntable is on the left and the other two records stack down the
+  right (`@container (max-width: 640px)` in bento.css, deck ≤300px, side records ≤104px, 12px extra
+  inner padding); the label has a 24px line box so 09 and 10 line up. The Gallery
+  page's "next" link goes Home. `Inspirations.tsx`, the `#inspirations-page` route and
+  `InspirationsPage` are kept, so bringing it back = re-add it next to Gallery, give Playlists its own
+  row again, and restore the numbers (Playlists `index={11}`, SignOff 12).
+  - Experience: the time in the current role is the box's big number (`.lw-now-dur`), with logo ·
+    company · role · Now on one line under it, then one quiet line per earlier role. The four
+    `doing` lines are off the landing (still in `portfolio.ts` and the Work page).
+  - Stack (Nov 24, redesign step 5 — nothing behind hover): all 16 logos **in colour with their
+    names always under them** (`.lw-stack`). In dark mode the black logos invert and the MySQL/Excel
+    ones get `brightness(1.9)`. The Work page's wide Stack is unchanged (grey until hovered, names shown).
+  - Skills (Nov 24, step 5): three big words on the rail — Understand · Build · Land it — each with
+    its group and **every skill listed under it, always** (`.hw-skill-list`, fades up as the beam
+    reaches the stage). No buttons, no footer line, no "Hover a stage…" hint. On phones the skills
+    run on, dot-separated, to keep the box short. (The unused `skillProof` lines were deleted Nov 24.)
+  - Case studies: headline, one short line, the "View case studies" pill, and on the right
+    the **before/after drag board** (`.ba-*` in cases.css, restored Nov 24 at Jay's ask — he preferred
+    it over the Nov 15 tangle-to-line picture): Esprit's real "before" lines as tilted scraps, wiped
+    by a handle (drag or ← →) into Lead → Visit → Quote → Approval → Order; it sweeps once when first
+    seen. The two paragraphs and
+    the four "Inside every case study" blocks are gone.
+  - Gallery | box 10: **the row keeps its Nov 1/12 shape** (one row, `1fr 1fr`, single-photo camera
+    roll on the left, a card deck on the right). A full-row Gallery was tried in this pass and Jay
+    asked for the previous one back the same day; don't widen the Gallery without asking.
+  - **Box 10 is Inspirations, not Friends (Jay, Nov 15)** — the people he learns from: Hindu gods,
+    actors, anime characters, freedom fighters, successful people. `home/Inspirations.tsx`
+    (replaces `Friends.tsx`), data `inspirations` in `data/life.ts` (`name`, `kind`, `line`, optional
+    `photo` / `native` / `credit` / `creditUrl` / `featured`), page `#inspirations-page`
+    (`InspirationsPage` in `LifePages.tsx`; `#friends-page` is gone). The box is the same Aceternity
+    deck: picture, name, kind, Jay's one line; the landing shows the `featured` ones (else the first
+    8), the page shows everyone three to a row (`ip-*` in `life.css`) with picture credits under it.
+    Rules agreed with Jay: **the line is his own words — never write one for him**; pictures must
+    be free to use (Wikimedia Commons with credit, public domain, or his own) and live in
+    `public/assets/inspirations/`; **anime characters get no picture** (official art is
+    copyrighted) unless Jay supplies one — leave `photo` out and the card shows the name in big type
+    (`native` = the name in Japanese). **Jay's eleven (Nov 15), in his order:** Lord Hanuman, Shree
+    Krishna, Swami Vivekanand, Subhas Chandra Bose, Shah Rukh Khan, Virat Kohli, Itachi Uchiha,
+    Monkey D. Luffy, Zoro, Naruto, Madara Uchiha (names spelled as he wrote them; kinds God / Monk /
+    Freedom fighter / Actor / Cricketer / Anime). The first six have Wikimedia Commons pictures
+    (CC0, public domain, CC BY 2.0, GODL-India — each credited via `credit` / `creditUrl`); the five
+    anime characters are type-only. `focus` (CSS `object-position`) keeps each face in the deck's
+    wide card. **No `line` yet for anyone — waiting on Jay's own words;** cards show name + tag only
+    until then.
+  - Margin notes on home: `me` only since Nov 24 (`tools` and `swipe` cut in redesign step 4b).
+  - **Kept (Jay, Nov 15).** The files as they were before this pass are still in
+    `.revert/before-minimal-landing/` (git-ignored via `.git/info/exclude`) in case he wants one box
+    back; safe to delete once this pass is committed.
   5. Experience (11fr) | Stack (9fr) — `LiveWiring.tsx` (`lw-*` in `bento.css`). Rule: **hover only
      adds — it never dims anything else**. Experience = current role (logo, company, role, "Now",
      big duration) + **what Jay does there** (`doing` on the Neome entry in `portfolio.ts`, 4 lines)
-     + one quiet line per earlier role. **"Expand"** (top right) opens `ExperiencePanel.tsx` (`xp-*`):
-     a portal panel that grows out of the box's outline over a blurred page — role list on the left,
-     full `details` + tools on the right, ↑/↓ to switch, Esc/✕/backdrop to close; tabs on phones.
-     Stack = all 16 logos, 4×4. Hover a role → its tools turn to colour; hover a tool → the roles
-     that used it get an ink underline. Phones get a one-time tour through the roles.
+     + one quiet line per earlier role. **"Work page →"** (top right) goes straight to `#work-page`
+     (Jay, Nov 24: no expand on the home page; the `ExperiencePanel.tsx` modal and its `xp-*` CSS
+     were deleted).
+     Stack = all 16 logos, 4×4, colour + names always (Nov 24). Hover a role → its tools get a tint
+     and a small lift; hover a tool → the roles that used it get an ink underline (Jay kept this as
+     a bonus on Nov 24; nothing depends on it). Phones get a one-time tour through the roles.
   6. Skills, full width — **"How I work"**, `Skills.tsx` (`hw-*`), all 17 skills (Jay wanted them
-     all back): three stages on a rail a beam runs along, skills tick on; hovering a skill shows its
-     proof line (`skillProof`) in a fixed-height footer; phones cycle through them.
-  6b. Case studies, full width — `CaseStudy.tsx` (default export `CaseStudies`, `cs2-*`/`ba-*` in
-     `life.css`). Left: index of `caseStudies` (data in `life.ts`) with each result number, and the
-     picked one's result + "Write-up coming soon" (or "Read the case" once `status: 'live'`). Right:
-     a **before/after board** — messy `before` scraps on a dotted board with a red dashed tangle,
-     wiped over by the calm `after` flow (nodes with a marching dashed connector, last one green ✓).
-     Drag anywhere / ←→ on the handle; it sweeps once when first seen. Fixed 440px. The three entries
-     are **drafts from the resume** — Jay to rewrite.
+     all back): three stages on a rail a beam runs along, every skill listed under its stage (Nov 24;
+     see the "one glance" notes above).
+  6b. Case studies, full width — `CaseStudy.tsx` (`ct-*` in cases.css). Explains the section and what
+     every case covers, links to the client cards; see "Client case studies" below.
   6c. Gallery | Friends, one row (`1fr 1fr`, Nov 1). Gallery — `Gallery.tsx` (`cr-*`, `lb-*` in
      `life.css`): a **camera roll copied from marijanapav.com** (Jay asked for its exact UI and
      animation, matched frame by frame to his screen recording of it): one endless strip of square
-     photos 16px apart, position `pos` a float in photos. **Soft swipe** follows the finger and
-     settles on the nearest photo (past 25% rolls on one), ~0.3s. **Hard swipe** throws it on by
-     release speed (`THROW` ms of travel, up to `MAX_THROW` 8 photos) and eases to a stop; while fast
-     the strip gets a horizontal SVG motion blur and leans (rotateY) away from travel, both scaled by
-     speed. Dots hand the pill over as `pos` passes. Grabbing mid-glide catches it where it is. dot click / ←→ jump. **View only** — clicking a photo opens nothing (Jay); "View all" is the
-     one button. Grabbing it mid-roll lands it first; neighbours preload with the panes' srcset. It rolls through `featuredPhotos`
+     photos 16px apart, position `pos` a float in photos. **One photo at a time** (Jay, Nov 12 — the hard-swipe throw of up to 8 photos was removed; don't
+     bring it back): a swipe follows the finger at most one photo either way and settles in ~0.3s — on
+     the next photo if flicked (`FLICK`) or dragged past 25%, else back. While it moves the strip gets a
+     slight horizontal SVG motion blur and lean. `‹ ›` buttons (`.cr-arrow`) flank the dots in the box
+     header and step one photo. Dots hand the pill over as `pos` passes; dot click / ←→ jump. **View only** — clicking a photo opens nothing (Jay); "View all" is the
+     one button. Grabbing it mid-roll lands it first. Only the photo on show and its two neighbours load up front;
+     the rest of the roll is warmed the first time someone moves it (`warm` in `Gallery.tsx`, Nov 24 —
+     it used to pull all 12 full-size photos, ~3.6 MB). It rolls through `featuredPhotos`
      in `life.ts` (12 file names — Jay can swap them). **No date stamps on photos** (Jay removed
      them). Photos: originals in `photos-originals/` (git-ignored, 360 MB); run
-     `node scripts/build-gallery.mjs` (macOS `sips`) to make `public/assets/gallery/<name>-sm.jpg` +
-     `<name>.jpg` (named after the original) and regenerate `src/data/gallery.ts` (dates from
+     `node scripts/build-gallery.mjs` (macOS `sips` to read/size + `cwebp` from `brew install webp`) to
+     make `public/assets/gallery/<name>-sm.webp` (520px), `<name>-md.webp` (720px wide, Dec 2 — the
+     Gallery page's tiles take it on 2× screens and phones, via real `w` descriptors in `PhotoWall`'s
+     srcset; that page went 9.1 → 6.1 MB) + `<name>.webp` (1400px, lightbox and the home box), named
+     after the original — **WebP since Nov 24** (redesign step 7; the old sips JPEGs were twice the
+     size, 28 MB → 11 MB) — and regenerate `src/data/gallery.ts` (dates from
      filenames; stale copies are deleted). To hide a photo, move its original into
      `photos-originals/hidden/` and re-run (the book page "Limits of logic" is hidden that way).
      **Gallery page** (`#gallery-page`): `PhotoWall.tsx` (`wall-*` in `life.css`), after a
@@ -122,19 +200,15 @@ CSS · `motion` (`motion/react`) for animation · `lucide-react` + `@tabler/icon
      (`src/lib/coverFlight.ts`, rAF-driven so it lands on the platter's live angle; the record shows
      bare vinyl via `data-incoming` until it lands; skipped under reduced motion or when the record is
      off-screen).
-  7. Activity — `Activity.tsx` (`act-*` in `bento.css`), since Nov 1 inside the landing's Sign-off box (`<SignOff closing />`).
-     A year of squares from a **generated pattern** (Jay rarely uses GitHub and asked for one, Oct 17):
-     deterministic per date, natural weekday/weekend/season rhythm, GitHub-style month labels and a
-     Less→More legend. Hovering a square shows a box with the day and date only ("Wednesday · 1 July
-     2026") and leaves a fading trail. Deliberately **no count, source or "GitHub" title**, so it never
-     presents itself as real GitHub stats (Jay asked for a GitHub title; offered real data via his
-     username instead). On phones it scrolls sideways, kept at the latest months.
-  8. Sign-off, full width — `SignOff.tsx`, label "12 — Sign-off" on the landing page (`closing`: activity squares on top, no contact icons since Connect has them): quote of the day + contact icons + Jay's
+  7. ~~Activity~~ — **removed Nov 24 (redesign step 4a)**: the generated year of squares in the Sign-off
+     box looked like data but wasn't ("show, don't tell"). `Activity.tsx` and the `act-*` CSS are gone;
+     the snapshot `04a-activity-before` has them if it ever comes back.
+  8. Sign-off, full width — `SignOff.tsx`, label "12 — Sign-off" on the landing page (`closing`: quote + signature only — the activity squares (step 4a) and the four contact icons (step 4c, Connect on the first screen has them) were removed Nov 24; Work/About keep their icons): quote of the day + contact icons + Jay's
      signature (the last row of every page; takes an `index` prop). Since Oct 25 there is no credits text
      (no "inspired by" names, no font credit — Jay's call): `SignedOff.tsx` writes Jay's real signature
      from `data/signature.ts` when it scrolls into view (click re-signs), over "Signed in Ahmedabad · © year". The old pixel "JP" cover (`ProfileCover.tsx`) was removed.
   Rows 1–3 (`.bx-hero`) fill exactly one desktop screen under the 56px header. Rows 4–7 mount after the
-  preloader.
+  intro hands over.
 - **Work page** (`src/components/WorkPage.tsx`, `#work-page`) — on the same grid since Oct 18: title box
   with a large `CareerBar` (company + duration over each bar; click a bar → `arriveAt(roleId(company))`
   jumps to that role with the trace) · Impact as three boxes (`Odometer`) · one `RoleRow` per role
@@ -150,6 +224,33 @@ CSS · `motion` (`motion/react`) for animation · `lucide-react` + `@tabler/icon
   `PULL_QUOTES` full-width rows · Approach as three boxes · `NextPage` → Work · `SignOff`.
   **Marker-pen highlights**: `useHighlighter` adds `data-lit` to each `mark`/`.mark-coral` in the story
   as it scrolls into view and the highlight sweeps in left→right (`.bx-story mark`, background-size).
+- **Photos (Nov 24, redesign step 7):** the first-screen photo is `/assets/jay-photo.webp` (900px,
+  62 KB — the same photo as `Jay_New.png`, 1.9 MB; Jay OK'd the swap) and About's is
+  `/assets/jay-about.webp` (900px, ~70 KB, from `Jay - About.jpg`, 3072px/1.9 MB). Both are big enough
+  for the 440px click-to-enlarge preview at 2×. New photos: `cwebp -q 85 -resize 900 0 in -o out.webp`.
+  Home page images went from ~5.9 MB to ~0.7 MB. **Keep `Jay_New.png`, `Jay - About.jpg`, `avatar.png`
+  and `Jay-New-Icon.jpg` in `public/assets/`** even though nothing uses them (Jay, Dec 2: "keep that image
+  for future use").
+- **Dead code (redesign step 9, Nov 24 – Dec 2):** removed `Preloader.tsx`, six unused data lists in
+  `portfolio.ts` (`socialLinks`, `techStack`, `skillProof`, `education`, `playlists`, `quote`), 372 CSS
+  rules whose classes no code ever writes (old `gx-*` bento, `tl-*` timeline, playlist cards, marquee,
+  preloader, About v1 `ab-*`…), 9 unused `@keyframes`, and the Lora font (nothing rendered in it; the
+  `h1`–`h3` base rules no longer name it). CSS 5,784 → 3,971 lines, 142 → 110 KB built. Checked by
+  recording every class that appears on every page/state (none of the removed ones ever did) and by
+  full-page screenshots before/after — pixel-identical. Fonts now: Geist, Geist Mono, Caveat (doodles).
+- **Phones (redesign step 10, Dec 2):** Gallery's dots hide at ≤480px (they pushed "View all" out of
+  the box; arrows + swipe stay); the Case studies label note drops "· more being written" at ≤480px
+  (`.ct-more`); on touch screens (`pointer: coarse`) `.bx-aside-link`, `.pl-foot-link`, `.pl-full`,
+  `.pl-source-toggle` and `.cr-arrow` get an invisible ±12px hit area via `::after` — same look. Audit
+  at 320/375px + dark: no sideways overflow anywhere. Before/after load numbers are in `REDESIGN-PLAN.md`.
+- **One reveal (Nov 24, redesign step 6):** every box fades up 12px out of a 4px blur in 0.6s —
+  on load for the first screen (`Box ready`), on scroll for the rest (`whileInView`, once, -60px).
+  The values live once at the top of `Bento.tsx` (`HIDDEN`/`SHOWN`/`IN_VIEW`/`DURATION`); boxes that
+  build their own markup use `Reveal` with the same values (On rotation's label, Sign-off's
+  `.bx-box-in`). Don't give a new box its own entrance. `App.tsx` wraps everything in
+  `<MotionConfig reducedMotion="user">`, so under reduced motion motion/react keeps the fades and
+  drops movement. Anchor jumps already scroll smoothly via `html { scroll-behavior: smooth }`
+  (off under reduced motion); no scroll-jacking library, on purpose.
 - Shared grid pieces: `Bento`/`Row`/`Box`/`BoxLabel`/`Reveal` (`Bento.tsx`; `Row` takes DOM props),
   `CareerBar.tsx`, `NextPage.tsx`, `roles.ts` (`LOGOS`, `roleId`, `parseMonth`, `describePeriod`,
   `spanOf`), `LinkedHover.tsx`. The old narrow-column pieces (`Panel`, `PageHero`, `Separator`,
@@ -175,7 +276,19 @@ CSS · `motion` (`motion/react`) for animation · `lucide-react` + `@tabler/icon
   `01 — LABEL` in the top-left corner (`BoxLabel`). Inner hairlines between list items are fine.
 - Motion: on load the lines draw in top-down (`bx-draw`, clip-path), then "+" marks pop and crop marks grow;
   box content fades up (first screen on `ready`, the rest on scroll). A neutral cursor spotlight brightens
-  lines near the pointer (`--mx/--my` set in `Bento`, fine pointers only). All off under reduced motion.
+  lines near the pointer (`Bento` moves a small 520px `.bx-glow` disc with a transform, fine pointers only — keep it small and transform-driven: a grid-sized glow made a page-tall layer whenever the pointer crossed the grid edge and stalled scrolling, Nov 12). All off under reduced motion.
+- **Doodles** (Nov 12, Jay's pick: the margin notes on chanhdai.com): `Doodle.tsx` + `.doodle*` at
+  the end of `bento.css`. Small, light handwritten notes (Caveat 19px, loaded in `index.html`, doodles
+  only; grey ink, no accent) — two short lines and a little hooked arrow — written **in the page
+  gutters beside the grid**, never inside a box. Each is a child of its `Row`, hung off the left/right
+  edge (`side`, `at` in `DOODLES`). Each writes itself in once when seen, then stays still.
+  `aria-hidden`, never clickable, shown only ≥1400px wide (where the gutters fit them).
+  **Asides only since Nov 24 (redesign step 4b):** every "hover / tap / swipe / click" instruction
+  note was cut (`tools`, `swipe`, `needle`, `sign`, `bars`, `ink`, `kit`, `photo`, `story`, `stops`)
+  along with the `hint` / `retireDoodle` fade-out mechanism; unused `clock`, `numbers`, `readcase`
+  went too. If a box needs an instruction to make sense, fix the box instead of adding a note. Six
+  remain: `me` (home first screen), `outcomes` (Work impact), `hinglish`, `always`, `three` (About),
+  `green` (case-study system map). The arrow tip lands ~72px below a two-line note's `top`.
 - Header is 1080px wide on home (no rule; hairline appears once scrolled). It is the only nav — the
   bottom floating dock was removed (Jay, Oct 18); only a round back-to-top
   button (`BackToTop`, `.gx-to-top`, bottom-right) shows after scrolling. Phones keep Work/Skills/About
@@ -202,6 +315,35 @@ CSS · `motion` (`motion/react`) for animation · `lucide-react` + `@tabler/icon
 - Match surrounding code: small focused components, short comments explaining *why*.
 - Process: for big changes Jay wants a grill-me style discussion first (numbered questions with a
   recommended answer each), and building starts only once he confirms.
+
+## Client case studies (Nov 12) — `#case-studies`, `#case-studies/<slug>`
+
+- Data: one file per client in `src/data/cases/` (`types.ts` is the shape, `esprit-stones.ts` the
+  first, `index.ts` exports `CASES` + `caseBySlug`/`caseHref`). Pages read only from there.
+  To add a client: Jay sends their Neome ent JSON export → write `<slug>.ts` from it → add to `CASES`.
+- Pages: `components/cases/CaseIndex.tsx` (hero + one full-width linked row per client: monogram,
+  one-liner, 4 stats) and `CaseDetail.tsx` (hero with breadcrumb + meta row, scale strip, brief |
+  problems, approach, design decisions, `SystemMap`, `Workflows`, `DayTimeline`, before → after,
+  screenshot slots, modules | roles, after go-live, measuring it, closing, next). Styles:
+  `styles/cases.css` (`cx-*`). Margin contents (`.cx-toc`) shows ≥1440px.
+- Routing in `App.tsx`: page `case` when the hash is `#case-studies/<known slug>`.
+- Colour language: green = the system does it on its own (`StepList`, `data-by="system"`),
+  red strikethrough = manual work removed.
+- **Honesty rules:** Esprit has no measured outcomes, so none are claimed ("Measuring it" lists what
+  to track instead). The Esprit ERP plugin's 5 API ops are configured but not called by any flow →
+  say "configured", never "live sync". Internal bugs found in client exports never go on the page.
+- Screenshots: Jay can't share real client screens (Nov 12), so `shots[].mock` ('visit' | 'quote' |
+  'dashboard') renders a drawn SVG in `cases/Mockups.tsx` — sample data only ("Sample Interiors", made-up
+  amounts), labelled "Illustration", theme-coloured, with handwritten notes on what the system did.
+  Never put real client names or numbers in them. `src` stays for a real image if ever allowed.
+- Landing box 8 (`home/CaseStudy.tsx`, `ct-*` in cases.css), third pass Nov 12: **shows no client's
+  solution** (Jay's rule). Left = what the section is (headline, two short paragraphs, "View case
+  studies" pill → `#case-studies`); right = "Inside every case study": The problem · The thinking ·
+  What we built · What changed, rising in one by one. Flow: home box → client cards → full case page.
+  The old drag board, the Before/Now teaser box and the resume-draft studies are all gone.
+- Index (`CaseIndex.tsx`) = client **cards**, two to a row (`cx-card`), last empty seat = "Next client".
+- No real logos: `ClientMark.tsx` draws initials on a tile in the client's `accent` with a `pattern`
+  (veins for stone, dots, grid). Write `teaser` for someone who has never heard of a workflow.
 
 ## "On rotation" — Spotify turntable (`src/components/home/Playlists.tsx`)
 
@@ -282,4 +424,5 @@ Bento landing merged to `main` (PR #1). Oct 18: floating dock removed, back-to-t
 header jump fixes, tracklist band + cover flight, Experience career bar, Stack logo grid, linked hover,
 odometer, arrival trace, phone header links, and Work + About rebuilt on the grid (old column pieces
 deleted) — merged as PR #2. Oct 23 (uncommitted until Jay commits): Live wiring, How I work, Ink as you read; all dimming removed.
+Nov 15 (uncommitted): "one glance" pass on the landing below the fold — see above; Jay said keep it.
 Possible next: prune the dead `gx-*` CSS (and `.bx-sub`) in `home.css`. Jay commits and pushes himself: leave changes uncommitted.

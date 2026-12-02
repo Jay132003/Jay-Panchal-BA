@@ -18,6 +18,7 @@ type BentoProps = {
  *  and brightens the lines near it. */
 export function Bento({ children, ready, delay = 0 }: BentoProps) {
   const ref = useRef<HTMLDivElement>(null);
+  const glowRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const el = ref.current;
@@ -29,10 +30,12 @@ export function Bento({ children, ready, delay = 0 }: BentoProps) {
     let raf = 0;
     let x = 0;
     let y = 0;
+    // Moves one small layer. Not a custom property on the grid: that restyled
+    // every element in it on each move, and a grid-sized glow became a
+    // page-tall layer each time the pointer crossed the edge (scroll hitch).
     const paint = () => {
       raf = 0;
-      el.style.setProperty('--mx', `${x}px`);
-      el.style.setProperty('--my', `${y}px`);
+      if (glowRef.current) glowRef.current.style.transform = `translate3d(${x}px, ${y}px, 0)`;
     };
     const onMove = (e: PointerEvent) => {
       const r = el.getBoundingClientRect();
@@ -55,7 +58,7 @@ export function Bento({ children, ready, delay = 0 }: BentoProps) {
       style={{ '--bx-delay': `${delay}s` } as CSSProperties}
     >
       <div className="bx-lines" aria-hidden="true">
-        <div className="bx-glow" />
+        <div ref={glowRef} className="bx-glow" />
       </div>
       <span className="bx-crop bx-crop--l bx-crop--bottom" aria-hidden="true" />
       <span className="bx-crop bx-crop--r bx-crop--bottom" aria-hidden="true" />
@@ -94,22 +97,26 @@ type BoxProps = {
   children: ReactNode;
 };
 
+/* The one reveal every box uses (redesign step 6, Nov 24): content fades up
+   12px out of a light blur — on load for the first screen, on scroll for the
+   rest. `Reveal` below uses the same values, so nothing arrives differently. */
+const HIDDEN = { opacity: 0, y: 12, filter: 'blur(4px)' };
+const SHOWN = { opacity: 1, y: 0, filter: 'blur(0px)' };
+const IN_VIEW = { once: true, margin: '-60px' } as const;
+const DURATION = 0.6;
+
 /** A cell of the grid. Content sits straight on it — no card inside. */
 export function Box({ id, index, label, aside, className, ready, delay = 0, children }: BoxProps) {
-  const hidden = { opacity: 0, y: 12, filter: 'blur(4px)' };
-  const shown = { opacity: 1, y: 0, filter: 'blur(0px)' };
   const reveal =
-    ready === undefined
-      ? { whileInView: shown, viewport: { once: true, margin: '-60px' } }
-      : { animate: ready ? shown : hidden };
+    ready === undefined ? { whileInView: SHOWN, viewport: IN_VIEW } : { animate: ready ? SHOWN : HIDDEN };
 
   return (
     <section id={id} className={cn('bx-box', className)} aria-label={label}>
       <motion.div
         className="bx-box-in"
-        initial={hidden}
+        initial={HIDDEN}
         {...reveal}
-        transition={{ duration: 0.6, delay, ease }}
+        transition={{ duration: DURATION, delay, ease }}
       >
         {label && <BoxLabel index={index} label={label} aside={aside} />}
         {children}
@@ -132,7 +139,8 @@ export function BoxLabel({ index, label, aside }: { index?: number; label: strin
   );
 }
 
-/** Fades a block up the first time it scrolls into view. */
+/** Fades a block up the first time it scrolls into view, exactly like a Box —
+ *  for boxes that build their own markup (On rotation, Sign-off). */
 export function Reveal({
   children,
   className,
@@ -145,10 +153,10 @@ export function Reveal({
   return (
     <motion.div
       className={className}
-      initial={{ opacity: 0, y: 14, filter: 'blur(4px)' }}
-      whileInView={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-      viewport={{ once: true, margin: '-60px' }}
-      transition={{ duration: 0.55, delay, ease }}
+      initial={HIDDEN}
+      whileInView={SHOWN}
+      viewport={IN_VIEW}
+      transition={{ duration: DURATION, delay, ease }}
     >
       {children}
     </motion.div>

@@ -5,6 +5,7 @@ import { experiences, impactItems, type ExperienceItem } from '../data/portfolio
 import { arriveAt } from '../lib/arrival';
 import { Bento, Box, Row } from './home/Bento';
 import CareerBar from './home/CareerBar';
+import { Doodle } from './home/Doodle';
 import { Odometer } from './home/Impact';
 import { LinkedHoverProvider, useLinkedHover } from './home/LinkedHover';
 import NextPage from './home/NextPage';
@@ -56,6 +57,7 @@ export function WorkPage() {
                 <span className="bx-metric-desc">{item.description}</span>
               </Box>
             ))}
+            {ready && <Doodle name="outcomes" delay={1.8} />}
           </Row>
 
           {experiences.map((job, i) => (
